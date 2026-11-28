@@ -36,6 +36,7 @@ extension GistPadModel {
 
     /// Adds to a file from outside the app, such as Add to Today, and saves it on this iPhone.
     public func append(_ text: String, to draft: GistFileDraft) async throws -> GistFileDraft {
+        guard account?.id == draft.accountID else { throw AccountError.accountChanged }
         let applied = try await draftStore.append(text, to: draft, github: github(draft))
         if account?.id == applied.accountID {
             record(applied)
@@ -65,10 +66,7 @@ extension GistPadModel {
 
 extension GistFileEditor {
     /// Adds `text` to the end of the open file, only while the editor shows `draft`'s text.
-    public func applyDurableEdit(
-        appending text: String, to draft: GistFileDraft,
-        commit: @MainActor () async throws -> GistFileDraft
-    ) async throws {
+    public func append(_ text: String, to draft: GistFileDraft) async throws {
         guard draft.accountID == file.accountID, draft.id == file.nextDraft.id else {
             throw AccountError.accountChanged
         }
@@ -76,7 +74,7 @@ extension GistFileEditor {
         guard sourceEqual(draft.text, document.text) else { throw DraftError.changed }
         try await commitMutation(
             document.edit(replacing: NSRange(location: NSMaxRange(document.range), length: 0), with: text)
-        ) { file.update(try await commit()) }
+        ) { file.update(try await model.append(text, to: draft)) }
     }
 
     /// Commits a change you didn't type, such as GitHub's newer text, then shows it in the editor.

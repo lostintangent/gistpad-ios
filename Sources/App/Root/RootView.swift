@@ -81,7 +81,7 @@ struct RootView: View {
             .alert(error: $model.failure) { failure in
                 if failure.action == .reconnect {
                     Button(role: .cancel) {}
-                    Button(Failure.Action.reconnect.title) { Task { await model.reconnect() } }
+                    Button(Failure.Action.reconnect.title) { Task { await model.signIn() } }
                 }
             } message: { failure in
                 Text(failure.message)
@@ -159,7 +159,7 @@ struct RootView: View {
                     if let opening = model.opening, let failure = opening.failure {
                         OpenFailedView(gist: opening.details, failure: failure) {
                             Task {
-                                if failure.action == .reconnect { await model.reconnect() }
+                                if failure.action == .reconnect { await model.signIn() }
                                 await model.open(opening.request)
                             }
                         }
@@ -248,7 +248,7 @@ struct RootView: View {
             },
             connect: {
                 sheet = nil
-                Task { await model.reconnect() }
+                Task { await model.signIn() }
             },
             signOut: { try await model.signOut() }
         ) {
@@ -339,7 +339,7 @@ struct RootView: View {
                     ToolbarItem(placement: .bottomBar) {
                         GitHubStatusControl(failure: failure) {
                             Task {
-                                if failure.action == .reconnect { await model.reconnect() }
+                                if failure.action == .reconnect { await model.signIn() }
                                 await fileEditor.refresh()
                             }
                         }

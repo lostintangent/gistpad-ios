@@ -42,9 +42,7 @@ struct GistFileEditorTests {
         defer { window.isHidden = true }
         let image = "\n![Image](https://example.test/image.png)"
         let draft = fileEditor.file.nextDraft
-        try await fileEditor.applyDurableEdit(appending: image, to: draft) {
-            try await fixture.store.append(image, to: draft, github: nil)
-        }
+        try await fileEditor.append(image, to: draft)
         #expect(fileEditor.editor.document.text == "Base" + image)
         fileEditor.editor.textView.undoManager?.undo()
         #expect(fileEditor.editor.document.text == "Base")
@@ -52,9 +50,7 @@ struct GistFileEditorTests {
         edit(fileEditor, to: "Newer 日本語")
         #expect(await fileEditor.waitForLocalSave())
         await #expect(throws: DraftError.changed) {
-            try await fileEditor.applyDurableEdit(appending: image, to: draft) {
-                try await fixture.store.append(image, to: draft, github: nil)
-            }
+            try await fileEditor.append(image, to: draft)
         }
         #expect(fileEditor.editor.document.text == "Newer 日本語")
         #expect(try await fixture.saved(fileEditor).text == "Newer 日本語")

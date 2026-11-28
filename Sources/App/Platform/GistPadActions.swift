@@ -271,19 +271,15 @@ final class GistPadActions: PlatformActions {
     }
 
     private func append(_ text: String, to draft: GistFileDraft) async throws {
-        let accountID = draft.accountID
+        try validateAccount(draft.accountID)
         if draft.conflict != nil { throw PlatformError.editingInProgress }
         let fileEditor = fileEditor(for: draft)
         if let fileEditor {
             guard !fileEditor.file.isDeletedOnGitHub, fileEditor.canEdit else {
                 throw PlatformError.editingInProgress
             }
-            try await fileEditor.applyDurableEdit(appending: text, to: draft) {
-                try self.validateAccount(accountID)
-                return try await self.model.append(text, to: draft)
-            }
+            try await fileEditor.append(text, to: draft)
         } else {
-            try validateAccount(accountID)
             _ = try await model.append(text, to: draft)
         }
         await refreshNow()

@@ -72,7 +72,7 @@ final class ImageUpload {
 
     /// Signs in again first when that's the fix, then adds the image again.
     func recover(from failure: Failure) async {
-        if failure.action == .reconnect { await model.reconnect() }
+        if failure.action == .reconnect { await model.signIn() }
         guard let failedImage else { return }
         await add(image: failedImage)
     }

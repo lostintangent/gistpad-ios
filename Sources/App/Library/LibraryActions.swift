@@ -18,11 +18,11 @@ extension LibraryActions {
         actions.select = select
         actions.openComments = openComments
         actions.settings = settings
-        actions.reconnect = { Task { await model.reconnect() } }
+        actions.reconnect = { Task { await model.signIn() } }
         actions.recoverStatus = {
             Task {
                 if model.refreshFailure?.action == .reconnect {
-                    await model.reconnect()
+                    await model.signIn()
                 } else {
                     await model.refresh()
                 }

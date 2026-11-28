@@ -1,5 +1,4 @@
 import AuthenticationServices
-import Comments
 import Editor
 import Foundation
 import Store
@@ -47,6 +46,8 @@ extension GistPadModel {
         }
     }
 
+    /// Signs in, or again after GitHub refused the session, then publishes the open file's waiting
+    /// edits if it's this account's.
     public func signIn() async {
         guard !phase.isChangingAccount else { return }
         phase = .signingIn
@@ -67,6 +68,11 @@ extension GistPadModel {
             try await reloadLocalState(accountID: signedIn.id)
             await refresh()
             await restoreLastOpened()
+            if let activeEditor, account?.id == activeEditor.file.accountID, phase == .ready,
+                refreshFailure == nil, activeEditor.hasUnpublishedChanges
+            {
+                await activeEditor.publish()
+            }
         } catch {
             if phase == .signingIn { phase = account == nil ? .signedOut : .ready }
             if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
@@ -78,16 +84,6 @@ extension GistPadModel {
             report(error, operation: "sign-in")
             failure = Failure(error, title: String(localized: "Couldn’t Sign In"))
         }
-    }
-
-    /// Signs in again after GitHub refused the session, then publishes the open file if it's this
-    /// account's, so the edits that waited go out.
-    public func reconnect() async {
-        await signIn()
-        guard let activeEditor, account?.id == activeEditor.file.accountID, phase == .ready,
-            refreshFailure == nil
-        else { return }
-        await activeEditor.publish()
     }
 
     /// The signed-in account, with this iPhone's drafts and cache loaded but nothing read from

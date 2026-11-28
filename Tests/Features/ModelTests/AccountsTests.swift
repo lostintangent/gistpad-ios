@@ -47,4 +47,24 @@ struct AccountsTests {
         await phone.returnToApp()
         #expect(phone.onGitHub("a") == "Mine again")
     }
+
+    @Test func `Signing in again publishes what GitHub refused, and nothing for a blank note`() async throws {
+        let phone = try await Phone {
+            $0.addGist(id: "a", description: "First", files: ["README.md": "One"])
+        }
+        await phone.launch()
+        let a = try await phone.open(.gist(id: "a"))
+        phone.github.intercept { _ in .init(status: 401) }
+        try await phone.type("Mine", in: a)
+        await a.publish()
+        #expect(a.failure?.action == .reconnect)
+        phone.goOnline()
+        await phone.model.signIn()
+        #expect(phone.onGitHub("a") == "Mine")
+
+        _ = try await phone.open(.new)
+        let publishes = phone.publishes
+        await phone.model.signIn()
+        #expect(phone.publishes == publishes)
+    }
 }

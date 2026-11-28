@@ -169,7 +169,7 @@ final class CommentsState {
 
     /// Follows a failure's one fix: signs in to GitHub again when it asks to, then tries again.
     func recover(from failure: Failure, retry: () async -> Void) async {
-        if failure.action == .reconnect { await app.reconnect() }
+        if failure.action == .reconnect { await app.signIn() }
         await retry()
     }
 

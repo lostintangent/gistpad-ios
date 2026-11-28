@@ -24,7 +24,7 @@ extension GistActions {
             guard let review = fileEditor.file.draft, review.conflict != nil else { return }
             present(.review(.init(fileEditor: fileEditor, review: review)))
         }
-        actions.reconnect = { Task { await model.reconnect() } }
+        actions.reconnect = { Task { await model.signIn() } }
         // Read at the tap, so an alert names the file as its row does, even after a rename.
         let name = { fileEditor.details.displayTitle(now: .now, locale: .current, calendar: .current) }
         let rename = { (kind: RenameTarget.Kind) in
