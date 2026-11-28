@@ -68,7 +68,7 @@ final class GistPadActions: PlatformActions {
         }
     }
 
-    func scheduleRefresh() {
+    private func scheduleRefresh() {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             do {
@@ -257,10 +257,9 @@ final class GistPadActions: PlatformActions {
     }
 
     private func fileEditor(for draft: GistFileDraft) -> GistFileEditor? {
-        model.editors.values.first { (fileEditor: GistFileEditor) in
-            let file = fileEditor.file.nextDraft
-            return file.id == draft.id
-                || (file.gistID != nil && file.gistID == draft.gistID && file.filename == draft.filename)
+        model.editors.values.first {
+            $0.file.id == draft.id
+                || ($0.file.gistID != nil && $0.file.gistID == draft.gistID && $0.file.filename == draft.filename)
         }
     }
 

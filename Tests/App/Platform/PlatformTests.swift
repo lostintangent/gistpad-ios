@@ -1,7 +1,6 @@
 import AppIntents
 import Foundation
 @testable import Editor
-import Screens
 @testable import Platform
 import SwiftUI
 import Testing

@@ -8,7 +8,7 @@ public struct OpenGistIntent: OpenIntent {
 
     @Parameter(title: "Gist") public var target: GistFileEntity
     public init() {}
-    public init(target: GistFileEntity) { self.target = target }
+    init(target: GistFileEntity) { self.target = target }
 
     @MainActor
     public func perform() async throws -> some IntentResult {

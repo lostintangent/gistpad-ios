@@ -4,7 +4,7 @@ import Store
 /// What intents ask of the app, provided through `AppDependencyManager`.
 @MainActor
 public protocol PlatformActions: AnyObject, Sendable {
-    func validateAccount(_ accountID: UUID) async throws
+    func validateAccount(_ accountID: UUID) throws
     func noteEntities(for identifiers: [String]) async throws -> [GistFileEntity]
     func createNote(name: String, content: String?) async throws -> GistFileEntity
     @discardableResult
