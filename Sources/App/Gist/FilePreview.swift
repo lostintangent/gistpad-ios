@@ -3,6 +3,7 @@ import Editor
 import Preview
 import SwiftUI
 
+/// Reads the editor's document in its own body, so a keystroke updates only the preview, never the root.
 struct FilePreview: View {
     let editor: MarkdownEditor
     var allowsMutations = true

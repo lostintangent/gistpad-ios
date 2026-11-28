@@ -4,15 +4,9 @@ export interface RenderRequest {
   allowsTaskEdits: boolean;
 }
 
-export type Identity = Pick<RenderRequest, "generation">;
-
-export function identity(request: RenderRequest): Identity {
-  return { generation: request.generation };
-}
-
 export type PreviewMessage =
   | { type: "ready" }
-  | (Identity &
+  | ({ generation: number } &
       (
         | { type: "taskToggle"; location: number }
         | { type: "link"; kind: "external" | "wikilink"; target: string }

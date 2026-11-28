@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Element as HASTElement, Root } from "hast";
-import { identity, send, type RenderRequest } from "./protocol";
+import { send, type RenderRequest } from "./protocol";
 import { contrastRatio, type RGB } from "./appearance";
 
 interface Annotation {
@@ -104,7 +104,7 @@ export class CommentAnnotationController {
   open(annotation: Annotation) {
     if (!this.state.annotations.includes(annotation)) return;
     send({
-      ...identity(this.request), type: "commentActivate",
+      generation: this.request.generation, type: "commentActivate",
       segment: annotation.segment, start: annotation.start, end: annotation.end,
     });
   }

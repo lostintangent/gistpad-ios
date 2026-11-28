@@ -12,7 +12,7 @@ import rehypeToc from "@gistpad/rehype-toc";
 import Mermaid from "../../../../gistpad.dev/src/features/markdown/Mermaid";
 import { taskMarkerPlugins } from "./tasks";
 import { toString } from "hast-util-to-string";
-import { identity, send, type RenderRequest } from "./protocol";
+import { send, type RenderRequest } from "./protocol";
 import { CommentText, type CommentAnnotationController } from "./commentAnnotations";
 
 const emojis = new Map(
@@ -28,10 +28,7 @@ const schema = {
     div: [...(defaultSchema.attributes?.div ?? []), "className"],
     blockquote: [...(defaultSchema.attributes?.blockquote ?? []), "className"],
     p: [...(defaultSchema.attributes?.p ?? []), ["className", "markdown-alert-title"]],
-    svg: ["viewBox", "width", "height", "fill", "ariaHidden"],
-    path: ["d"],
   },
-  tagNames: [...(defaultSchema.tagNames ?? []), "svg", "path"],
   protocols: {
     ...defaultSchema.protocols,
     src: ["https", "http", "data"],
@@ -94,7 +91,7 @@ export class PreviewErrorBoundary extends Component<
     return { error: true };
   }
   componentDidCatch(error: Error) {
-    send({ ...identity(this.props.request), type: "failure", message: error.message.slice(0, 512) });
+    send({ generation: this.props.request.generation, type: "failure", message: error.message.slice(0, 512) });
   }
   componentDidUpdate(previous: { request: RenderRequest }) {
     if (this.state.error && previous.request.generation !== this.props.request.generation) {
@@ -110,7 +107,7 @@ export function Preview({ request, comments }: { request: RenderRequest; comment
   const taskPlugins = useMemo(() => taskMarkerPlugins(request.markdown), [request]);
   const contents = useRef({ open: false });
   const components = useMemo<Components>(() => {
-    const link = (kind: "external" | "wikilink", target: string) => send({ ...identity(request), type: "link", kind, target });
+    const link = (kind: "external" | "wikilink", target: string) => send({ generation: request.generation, type: "link", kind, target });
     const jump = (target: string) => {
       const element = document.getElementById(target);
       element?.scrollIntoView({ block: "start" });
@@ -216,7 +213,7 @@ export function Preview({ request, comments }: { request: RenderRequest; comment
   ];
 
   useEffect(() => {
-    send({ ...identity(request), type: "rendered" });
+    send({ generation: request.generation, type: "rendered" });
   }, [request]);
 
   return <article className="prose markdown-container" dir="auto">
@@ -235,7 +232,7 @@ function TaskCheckbox({ checked, label, location, request }: {
     : checked ? "Mark incomplete" : "Mark complete";
   return <label className="task-toggle"><input type="checkbox" checked={checked} disabled={editable === undefined}
     aria-label={`${action}: ${label}`}
-    onChange={() => editable !== undefined && send({ ...identity(request), type: "taskToggle", location: editable })} /></label>;
+    onChange={() => editable !== undefined && send({ generation: request.generation, type: "taskToggle", location: editable })} /></label>;
 }
 
 function PreviewImage({ src, alt }: { src?: string; alt: string }) {

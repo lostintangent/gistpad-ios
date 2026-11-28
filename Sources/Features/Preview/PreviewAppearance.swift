@@ -26,8 +26,8 @@ struct PreviewAppearance: Equatable {
             "--gp-list-bullet": increasedContrast ? marker : (dark ? "#525252" : "#D4D4D4"),
             "--gp-list-number": increasedContrast ? marker : (dark ? "#A1A1A1" : "#737373"),
             "--gp-link": Self.css(UIColor.link.resolvedColor(with: traits)),
-            "--gp-separator": Self.css(UIColor.separator.resolvedColor(with: traits)),
-            "--gp-boundary": Self.css(UIColor.opaqueSeparator.resolvedColor(with: traits)),
+            "--gp-separator": Self.css(
+                (increasedContrast ? UIColor.opaqueSeparator : UIColor.separator).resolvedColor(with: traits)),
             "--gp-accent-text": accent.text.hex,
             "--gp-accent-fill": accent.fill.hex,
             "--gp-on-accent": accent.onFill.hex,
