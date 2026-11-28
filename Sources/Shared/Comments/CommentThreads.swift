@@ -17,10 +17,7 @@ public struct GistCommentThread: Equatable, Identifiable, Sendable {
         let ids = Set(comments.map(\.id))
         var roots: [GistComment] = []
         var replies: [Int64: [GistComment]] = [:]
-        for comment in comments.enumerated().sorted(by: {
-            $0.element.createdAt != $1.element.createdAt
-                ? $0.element.createdAt > $1.element.createdAt : $0.offset < $1.offset
-        }).map(\.element) {
+        for comment in comments.sorted(by: { $0.createdAt > $1.createdAt }) {
             if let parentID = comment.parsedBody.parentID, ids.contains(parentID) {
                 replies[parentID, default: []].append(comment)
             } else {
