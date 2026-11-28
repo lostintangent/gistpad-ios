@@ -7,14 +7,10 @@ struct TodayButton: View {
     let action: @MainActor () -> Void
 
     var body: some View {
-        // The toggle's native fill shows that today has a page.
-        Toggle(isOn: Binding(get: { summary.progress != nil }, set: { _ in action() })) {
-            ToolbarBadgeLabel(
-                title: String(localized: "Today", bundle: .module), systemImage: "calendar",
-                count: summary.progress?.remaining, isFilled: summary.progress != nil)
-        }
-        .toggleStyle(.button)
-        .tint(.primary)
+        // Filled when today has a page.
+        ToolbarBadgeToggle(
+            title: String(localized: "Today", bundle: .module), systemImage: "calendar",
+            count: summary.progress?.remaining, isOn: summary.progress != nil, action: action)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("library-today")
     }

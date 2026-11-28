@@ -2,31 +2,27 @@
 import Store
 import SwiftUI
 
-public struct SettingsSheet<Appearance: View>: View {
+public struct SettingsSheet: View {
     let account: GistPadAccount?
-    let savePreference: @MainActor (BooleanPreference, Bool) async throws -> Void
+    let savePreferences: @MainActor ([GistPadPreferences.Change]) async throws -> Void
     let connect: @MainActor () -> Void
     let signOut: @MainActor () async throws -> Void
-    @ViewBuilder var appearance: () -> Appearance
     @State private var pendingPreference: (key: BooleanPreference, value: Bool)?
-    @State private var saveError: String?
-    @State private var errorTitle = String(localized: "Couldn’t Confirm Setting", bundle: .module)
+    @State private var failure: Failure?
     @State private var confirmingSignOut = false
     @State private var isSigningOut = false
     @Environment(\.dismiss) private var dismiss
 
     public init(
         account: GistPadAccount?,
-        savePreference: @escaping @MainActor (BooleanPreference, Bool) async throws -> Void,
+        savePreferences: @escaping @MainActor ([GistPadPreferences.Change]) async throws -> Void,
         connect: @escaping @MainActor () -> Void,
-        signOut: @escaping @MainActor () async throws -> Void,
-        @ViewBuilder appearance: @escaping () -> Appearance
+        signOut: @escaping @MainActor () async throws -> Void
     ) {
         self.account = account
-        self.savePreference = savePreference
+        self.savePreferences = savePreferences
         self.connect = connect
         self.signOut = signOut
-        self.appearance = appearance
     }
 
     public var body: some View {
@@ -89,7 +85,11 @@ public struct SettingsSheet<Appearance: View>: View {
                         Toggle(String(localized: "Show Front Matter", bundle: .module), isOn: preference(.showFrontmatter))
                             .accessibilityIdentifier("settings-front-matter")
                     }
-                    Section(String(localized: "Appearance", bundle: .module)) { appearance() }
+                    Section(String(localized: "Appearance", bundle: .module)) {
+                        AccentColorRow(savedHex: account?.preferences.accentColor) { hex in
+                            try await savePreferences([.setAccentColor(hex)])
+                        }
+                    }
                 }
             }
             .disabled(isWorking)
@@ -111,9 +111,9 @@ public struct SettingsSheet<Appearance: View>: View {
             } message: {
                 Text("Drafts for @\(account?.github.login ?? "") stay on this iPhone. Nothing is published.", bundle: .module)
             }
-            .alert(errorTitle, item: $saveError) { _ in
-            } message: { message in
-                Text(message)
+            .alert(error: $failure) { _ in
+            } message: { failure in
+                Text(failure.message)
             }
         }
     }
@@ -123,15 +123,13 @@ public struct SettingsSheet<Appearance: View>: View {
     private func confirmSignOut() {
         guard !isWorking else { return }
         isSigningOut = true
-        saveError = nil
-        errorTitle = String(localized: "Couldn’t Sign Out", bundle: .module)
         Task {
             defer { isSigningOut = false }
             do {
                 try await signOut()
                 dismiss()
             } catch {
-                saveError = Failure(error).message
+                failure = Failure(error, title: String(localized: "Couldn’t Sign Out", bundle: .module))
             }
         }
     }
@@ -145,14 +143,13 @@ public struct SettingsSheet<Appearance: View>: View {
             set: { value in
                 guard pendingPreference == nil else { return }
                 pendingPreference = (key, value)
-                saveError = nil
-                errorTitle = String(localized: "Couldn’t Confirm Setting", bundle: .module)
                 Task {
                     defer { pendingPreference = nil }
                     do {
-                        try await savePreference(key, value)
+                        try await savePreferences([.setBoolean(key, value)])
                     } catch {
-                        saveError = Failure(error).message
+                        failure = Failure(
+                            error, title: String(localized: "Couldn’t Confirm Setting", bundle: .module))
                     }
                 }
             })

@@ -2,25 +2,30 @@
 import SwiftUI
 import UIKit
 
-/// A quiet toolbar glyph with a monochrome count.
-struct ToolbarBadgeLabel: View {
+/// A toolbar toggle with a quiet glyph and a monochrome count. Its native fill shows it's on.
+struct ToolbarBadgeToggle: View {
     let title: String
     let systemImage: String
     let count: Int?
-    let isFilled: Bool
+    let isOn: Bool
+    let action: @MainActor () -> Void
     @ScaledMetric(relativeTo: .caption2) private var countSize = 11
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        // Platform gap: the toolbar badge is always red, even with badgeProminence(.decreased), and a
-        // custom view loses the native bar item. Remove this drawn image when the badge can be monochrome.
-        Label {
-            Text(verbatim: title)
-        } icon: {
-            Image(uiImage: icon)
-                .renderingMode(.original)
+        Toggle(isOn: Binding(get: { isOn }, set: { _ in action() })) {
+            // Platform gap: the toolbar badge is always red, even with badgeProminence(.decreased), and a
+            // custom view loses the native bar item. Remove this drawn image when the badge can be monochrome.
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(uiImage: icon)
+                    .renderingMode(.original)
+            }
         }
+        .toggleStyle(.button)
+        .tint(.primary)
     }
 
     private var icon: UIImage {
@@ -32,7 +37,7 @@ struct ToolbarBadgeLabel: View {
         return UIGraphicsImageRenderer(size: CGSize(width: 36, height: 36), format: format).image { _ in
             UIImage(systemName: systemImage, withConfiguration: UIImage.SymbolConfiguration(
                 pointSize: 21, weight: .regular))?
-                .withTintColor(isFilled ? inverse : ink, renderingMode: .alwaysOriginal)
+                .withTintColor(isOn ? inverse : ink, renderingMode: .alwaysOriginal)
                 .draw(in: CGRect(x: 3, y: 9, width: 24, height: 24))
             guard let count, count > 0 else { return }
             let attributes: [NSAttributedString.Key: Any] = [

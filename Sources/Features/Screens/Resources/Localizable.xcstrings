@@ -186,9 +186,6 @@
     "+%lld" : {
 
     },
-    "A quiet place to think. A precise engine beneath the page." : {
-
-    },
     "A tag with this name already exists." : {
 
     },
@@ -297,9 +294,6 @@
     "Search tags" : {
 
     },
-    "Select a gist" : {
-
-    },
     "Shows details and recovery actions" : {
 
     },
@@ -319,12 +313,6 @@
 
     },
     "Tags: %@" : {
-
-    },
-    "The shape of a gist" : {
-
-    },
-    "These are synthetic screen fixtures. Nothing is connected to GitHub." : {
 
     },
     "Today" : {

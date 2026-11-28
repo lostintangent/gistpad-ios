@@ -3,21 +3,16 @@ import Appearance
 import Store
 import SwiftUI
 
-public struct AccentColorRow: View {
-    private let savedHex: String?
-    private let save: @MainActor (String) async throws -> Void
+struct AccentColorRow: View {
+    let savedHex: String?
+    let save: @MainActor (String) async throws -> Void
     @State private var picked: RGBColor?
     @State private var error: String?
     @Environment(\.self) private var environment
 
-    public init(savedHex: String?, save: @escaping @MainActor (String) async throws -> Void) {
-        self.savedHex = savedHex
-        self.save = save
-    }
-
     private var saved: RGBColor { Accent(savedHex: savedHex).color }
 
-    public var body: some View {
+    var body: some View {
         ColorPicker(
             String(localized: "Accent Color", bundle: .module),
             selection: Binding(

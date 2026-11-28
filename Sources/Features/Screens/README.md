@@ -51,7 +51,7 @@ overflow menu.
 `GistActions` members that are nil hide their controls. Edits publish by
 themselves, so there's no Publish button. A conflict or lost sign-in shows a
 button that opens the diff or reconnects. Comments is a toggle with a quiet count
-from `ToolbarBadgeLabel`. The More menu holds Pin, Star, Share and Copy Link,
+from `ToolbarBadgeToggle`. The More menu holds Pin, Star, Share and Copy Link,
 then Rename, Tags, Intelligence and Find and Replace, then Archive and Delete.
 Menu items never end in "…". A daily note is a file, not a gist, so the app
 gives it no Pin, Star, Archive, Tags or Rename. It has no title menu, and its
@@ -65,12 +65,12 @@ confirms with the title, the day for a daily note, before it calls `delete`.
 until Save, then sends the preference changes in order: upserts, memberships,
 deletions.
 A retry resends the same edits, and the sheet closes only after `save` succeeds.
-`RenameSheet(_:save:)` renames the gist or a file, or adds a file, from a
-`RenameTarget`, and also closes only after `save` succeeds.
+`RenameSheet(kind:initialValue:save:)` renames the gist or a file, or adds a
+file, and also closes only after `save` succeeds.
 
 `SettingsSheet` holds the account with Sign Out beneath it, the Writing
-preferences and the app's `appearance` rows, and confirms each preference with
-`savePreference`.
+preferences and the accent color, and confirms each preference with
+`savePreferences`.
 `AccentColorRow` saves the personal color, and Appearance's `.accent(savedHex:)` applies it
 to content, never to navigation or commands.
 

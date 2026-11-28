@@ -40,13 +40,12 @@ struct SettingsHostTests {
         var body: some View {
             SettingsSheet(
                 account: .init(id: UUID(), github: GitHubUser(id: 1, login: "octavia"), preferences: preferences),
-                savePreference: { key, value in
+                savePreferences: { changes in
+                    guard case .setBoolean(let key, let value) = changes.first else { return }
                     preferences = .init(metadata: preferences.metadata.merging([key.rawValue: .bool(value)]) { $1 })
                     saved(key, value)
                 }, connect: {}, signOut: {}
-            ) {
-                Text("Accent Color")
-            }
+            )
         }
     }
 }

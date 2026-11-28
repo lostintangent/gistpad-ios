@@ -240,23 +240,16 @@ struct RootView: View {
     }
 
     private var settingsSheet: some View {
-        let account = model.account
-        return SettingsSheet(
-            account: account,
-            savePreference: { key, value in
-                try await model.updatePreferences([.setBoolean(key, value)])
-            },
+        SettingsSheet(
+            account: model.account,
+            savePreferences: model.updatePreferences,
             connect: {
                 sheet = nil
                 Task { await model.signIn() }
             },
             signOut: { try await model.signOut() }
-        ) {
-            AccentColorRow(savedHex: account?.preferences.accentColor) { hex in
-                try await model.updatePreferences([.setAccentColor(hex)])
-            }
-        }
-        .id(account?.id)
+        )
+        .id(model.account?.id)
     }
 
     private var libraryActions: LibraryActions {

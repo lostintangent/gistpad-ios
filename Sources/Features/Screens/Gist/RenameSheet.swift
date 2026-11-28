@@ -3,7 +3,9 @@ import Store
 import SwiftUI
 
 public struct RenameSheet: View {
-    let target: RenameTarget
+    public enum Kind { case title, filename, addFile }
+
+    let kind: Kind
     let save: @MainActor (String) async throws -> Void
     @State private var value: String
     @State private var isSaving = false
@@ -11,13 +13,23 @@ public struct RenameSheet: View {
     @FocusState private var isFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    public init(_ target: RenameTarget, save: @escaping @MainActor (String) async throws -> Void) {
-        self.target = target
+    public init(
+        kind: Kind, initialValue: String = "", save: @escaping @MainActor (String) async throws -> Void
+    ) {
+        self.kind = kind
         self.save = save
-        _value = State(initialValue: target.initialValue)
+        _value = State(initialValue: initialValue)
     }
 
-    private var isFilename: Bool { target.kind != .title }
+    private var isFilename: Bool { kind != .title }
+
+    private var heading: String {
+        switch kind {
+        case .title: String(localized: "Rename Gist", bundle: .module)
+        case .filename: String(localized: "Rename File", bundle: .module)
+        case .addFile: String(localized: "Add File", bundle: .module)
+        }
+    }
 
     public var body: some View {
         NavigationStack {
@@ -43,7 +55,7 @@ public struct RenameSheet: View {
                     }
                 }
             }
-            .navigationTitle(target.heading)
+            .navigationTitle(heading)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -75,36 +87,6 @@ public struct RenameSheet: View {
             } catch {
                 self.error = Failure(error).message
             }
-        }
-    }
-}
-
-public struct RenameTarget: Identifiable {
-    public enum Kind { case title, filename, addFile }
-    public let id = UUID()
-    public let draft: GistFileDraft
-    public let title: String
-    public let kind: Kind
-
-    public init(draft: GistFileDraft, title: String, kind: Kind) {
-        self.draft = draft
-        self.title = title
-        self.kind = kind
-    }
-
-    var heading: String {
-        switch kind {
-        case .title: String(localized: "Rename Gist", bundle: .module)
-        case .filename: String(localized: "Rename File", bundle: .module)
-        case .addFile: String(localized: "Add File", bundle: .module)
-        }
-    }
-
-    var initialValue: String {
-        switch kind {
-        case .title: title
-        case .filename: draft.filename
-        case .addFile: ""
         }
     }
 }

@@ -125,19 +125,9 @@ public struct GistScreen<Source: View, Preview: View>: View {
     private var secondaryToolbar: some ToolbarContent {
         if let comments = actions.comments {
             ToolbarItem(placement: .primaryAction) {
-                Toggle(
-                    isOn: Binding(
-                        get: { areCommentsPresented },
-                        set: { _ in comments() })
-                ) {
-                    ToolbarBadgeLabel(
-                        title: String(localized: "Comments", bundle: .module), systemImage: "text.bubble",
-                        count: gist.commentCount, isFilled: areCommentsPresented)
-                }
-                .toggleStyle(.button)
-                .labelStyle(.iconOnly)
-                .symbolVariant(.none)
-                .tint(.primary)
+                ToolbarBadgeToggle(
+                    title: String(localized: "Comments", bundle: .module), systemImage: "text.bubble",
+                    count: gist.commentCount, isOn: areCommentsPresented) { comments() }
                 .accessibilityLabel(commentsLabel)
                 .accessibilityAddTraits(areCommentsPresented ? .isSelected : [])
                 .accessibilityIdentifier("note-comments")

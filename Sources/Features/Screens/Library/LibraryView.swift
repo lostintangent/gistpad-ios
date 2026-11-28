@@ -483,7 +483,6 @@ public struct LibraryView: View {
                     ToolbarItem(placement: .bottomBar) {
                         GitHubStatusControl(failure: failure, recover: actions.recoverStatus)
                     }
-                    .axisBehavior(.verticalPreferred)
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {

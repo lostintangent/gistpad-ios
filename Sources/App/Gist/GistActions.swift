@@ -1,6 +1,7 @@
 import Foundation
 import Model
 import Screens
+import Store
 
 extension GistActions {
     /// The open file's verbs, run by the model. The root view passes how to present a sheet or
@@ -27,7 +28,7 @@ extension GistActions {
         actions.reconnect = { Task { await model.signIn() } }
         // Read at the tap, so an alert names the file as its row does, even after a rename.
         let name = { fileEditor.details.displayTitle(now: .now, locale: .current, calendar: .current) }
-        let rename = { (kind: RenameTarget.Kind) in
+        let rename = { (kind: RenameSheet.Kind) in
             present(.rename(
                 RenameTarget(draft: fileEditor.file.nextDraft, title: fileEditor.details.title, kind: kind)))
         }
@@ -107,10 +108,22 @@ extension GistActions {
     }
 }
 
+struct RenameTarget: Identifiable {
+    let id = UUID()
+    let draft: GistFileDraft
+    let title: String
+    let kind: RenameSheet.Kind
+}
+
 extension RenameSheet {
     /// Saves the new title or filename, or adds the file, through the model.
     init(_ target: RenameTarget, model: GistPadModel) {
-        self.init(target) { value in
+        let initialValue = switch target.kind {
+        case .title: target.title
+        case .filename: target.draft.filename
+        case .addFile: ""
+        }
+        self.init(kind: target.kind, initialValue: initialValue) { value in
             let draft = target.draft
             switch target.kind {
             case .title:
