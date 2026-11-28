@@ -48,7 +48,6 @@ struct AddToTodaySheet: View {
                 } header: {
                     Text(day, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                         .font(.caption)
-                        .textCase(nil)
                 }
             }
             .navigationTitle("Add to Today")

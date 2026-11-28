@@ -127,7 +127,8 @@ struct ConflictReview: View {
 
     private func source(_ text: String) -> some View {
         ScrollView(.horizontal) {
-            Text(verbatim: text)
+            // A file's trailing newline would add an empty last line.
+            Text(verbatim: text.replacing(/\R+\z/, with: ""))
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
