@@ -1,24 +1,26 @@
 #if canImport(UIKit)
     import Editor
+    import Foundation
     import Markdown
     import Observation
     import OSLog
-    import UIKit
 
     @Observable
     final class IntelligenceState {
-        let editor: MarkdownEditor
+        private let editor: MarkdownEditor
         private let model: any IntelligenceModel
-        var action = IntelligenceAction.ask
+        var action = IntelligenceAction.ask {
+            didSet { if action != oldValue { clearResults() } }
+        }
         var askPrompt = ""
         var editPrompt = ""
-        var isCancelling = false
-        var errorMessage: String?
-        var notice: String?
-        var progress: IntelligenceRequest.Progress?
-        var answer: Answer?
-        var proposal: Proposal?
-        var isApplied = false
+        private(set) var isCancelling = false
+        private(set) var errorMessage: String?
+        private(set) var notice: String?
+        private(set) var progress: IntelligenceRequest.Progress?
+        private(set) var answer: Answer?
+        private(set) var proposal: Proposal?
+        private(set) var isApplied = false
         private(set) var document: MarkdownDocument?
         private(set) var task: Task<Void, Never>?
 
@@ -49,7 +51,7 @@
             !isRunning && !isApplied && !isStale && editor.canFormat && proposal?.canApply == true
         }
 
-        func clearResults() {
+        private func clearResults() {
             errorMessage = nil
             notice = nil
             progress = nil

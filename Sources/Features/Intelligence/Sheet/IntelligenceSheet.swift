@@ -1,7 +1,6 @@
 #if canImport(UIKit)
     import Editor
     import SwiftUI
-    import UIKit
 
     public struct IntelligenceSheet: View {
         private let title: String
@@ -43,7 +42,18 @@
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                     }
-                    request
+                    Section {
+                        TextField(
+                            state.action == .ask
+                                ? String(localized: "Ask about this file", bundle: .module)
+                                : String(localized: "What would you like to change?", bundle: .module),
+                            text: $state.prompt, axis: .vertical
+                        )
+                        .lineLimit(1...5)
+                        .focused($promptFocused)
+                        .disabled(state.isRunning)
+                        .accessibilityIdentifier("intelligence-prompt")
+                    }
                     if let reason = state.availabilityReason {
                         Section { Label(reason, systemImage: "apple.intelligence") }
                     }
@@ -59,7 +69,7 @@
                     if state.isStale {
                         Section {
                             Label(
-                                IntelligenceError.noteChanged.localizedDescription,
+                                String(localized: "This file has changed since this result.", bundle: .module),
                                 systemImage: "arrow.clockwise")
                         }
                     }
@@ -103,7 +113,6 @@
             .presentationDetents([.medium, .large], selection: $detent)
             .presentationDragIndicator(.visible)
             .sensoryFeedback(.success, trigger: state.isApplied) { _, isApplied in isApplied }
-            .onChange(of: state.action) { state.clearResults() }
             .onChange(
                 of: state.isRunning || state.proposal != nil || dynamicTypeSize.isAccessibilitySize,
                 initial: true
@@ -112,23 +121,6 @@
             }
             .onDisappear { state.cancel() }
             .accessibilityIdentifier("note-intelligence-sheet")
-        }
-
-        @ViewBuilder
-        private var request: some View {
-            @Bindable var state = state
-            Section {
-                TextField(
-                    state.action == .ask
-                        ? String(localized: "Ask about this file", bundle: .module)
-                        : String(localized: "What would you like to change?", bundle: .module),
-                    text: $state.prompt, axis: .vertical
-                )
-                .lineLimit(1...5)
-                .focused($promptFocused)
-                .disabled(state.isRunning)
-                .accessibilityIdentifier("intelligence-prompt")
-            }
         }
 
         private var progressLabel: String {

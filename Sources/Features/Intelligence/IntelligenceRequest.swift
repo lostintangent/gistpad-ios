@@ -43,7 +43,6 @@ package enum IntelligenceError: LocalizedError, Sendable, Equatable {
     case responseTooLarge
     case unverifiedQuotation
     case noEvidence
-    case noteChanged
     case noApplicableChanges
     case refused
     case rateLimited
@@ -90,10 +89,6 @@ package enum IntelligenceError: LocalizedError, Sendable, Equatable {
                 localized: "A quoted passage didn’t match your file.", bundle: .module)
         case .noEvidence:
             String(localized: "I couldn’t find that in this file.", bundle: .module)
-        case .noteChanged:
-            String(
-                localized: "This file has changed since this result.",
-                bundle: .module)
         case .noApplicableChanges:
             String(localized: "There are no verified changes to apply.", bundle: .module)
         case .refused:

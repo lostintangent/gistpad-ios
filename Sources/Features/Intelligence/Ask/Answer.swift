@@ -4,12 +4,12 @@ import Markdown
 /// What Ask shows: prose and the passages it cites, each found in the note.
 package struct Answer: Sendable, Equatable {
     package var prose: String
-    package var citations: [Citation] = []
+    var citations: [Citation] = []
 
     /// A passage the answer cites, at each range where the note's body has it.
-    package struct Citation: Sendable, Equatable {
-        package let text: String
-        package let ranges: [NSRange]
+    struct Citation: Sendable, Equatable {
+        let text: String
+        let ranges: [NSRange]
     }
 
     /// The model's prose and the passages it cited, before they're checked.
@@ -39,5 +39,5 @@ extension Answer {
 
 extension Answer.Citation {
     /// The passage as Preview renders it.
-    package var passage: AttributedString { MarkdownDocument(text).renderedText }
+    var passage: AttributedString { MarkdownDocument(text).renderedText }
 }

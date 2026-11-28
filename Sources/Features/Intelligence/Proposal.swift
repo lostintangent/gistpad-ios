@@ -3,7 +3,7 @@ import Markdown
 
 package struct Proposal: Sendable {
     let document: MarkdownDocument
-    package let changes: [Change]
+    let changes: [Change]
     private let safetyInstruction: String?
 
     package var omittedCount: Int { changes.count(where: { $0.range == nil }) }
@@ -53,7 +53,7 @@ package struct Proposal: Sendable {
         for change in selected.sorted(by: { ($0.range?.location ?? 0) > ($1.range?.location ?? 0) }) {
             guard let range = change.range, let swiftRange = Range(range, in: source),
                 source[swiftRange].utf8.elementsEqual(change.quote.utf8)
-            else { throw IntelligenceError.noteChanged }
+            else { throw IntelligenceError.invalidEdit }
             source.replaceSubrange(swiftRange, with: change.replacement)
         }
         try validateApplication(source, changes: selected)
@@ -119,7 +119,7 @@ extension Proposal {
         let quote: String
         let replacement: String
         let reason: String
-        package internal(set) var range: NSRange?
+        var range: NSRange?
 
         var canApply: Bool { range != nil && !quote.utf8.elementsEqual(replacement.utf8) }
     }
