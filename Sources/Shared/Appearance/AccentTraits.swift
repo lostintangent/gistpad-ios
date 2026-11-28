@@ -58,9 +58,13 @@ extension Accent {
     }
 }
 
-extension UIColor {
+extension ShapeStyle where Self == Color {
     /// The personal accent's text color for the current traits.
-    public static let accentText = UIColor { traits in
+    public static var accentText: Color { Color(uiColor: .accentText) }
+}
+
+extension UIColor {
+    fileprivate static let accentText = UIColor { traits in
         traits[AccentTrait.self].roles(traits: traits).text.uiColor
     }
 }

@@ -29,7 +29,7 @@ public struct LauncherWidgetView: View {
     }
 
     private var accent: Color {
-        renderingMode == .fullColor ? Color(uiColor: .accentText) : .primary
+        renderingMode == .fullColor ? .accentText : .primary
     }
     private var recents: [GistFileEntity] { snapshot?.recents ?? [] }
 

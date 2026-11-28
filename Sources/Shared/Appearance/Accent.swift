@@ -1,16 +1,12 @@
 import SwiftUI
 
 public struct RGBColor: Hashable, Sendable {
-    public let red: UInt8
-    public let green: UInt8
-    public let blue: UInt8
+    let red: UInt8
+    let green: UInt8
+    let blue: UInt8
+}
 
-    public init(red: UInt8, green: UInt8, blue: UInt8) {
-        self.red = red
-        self.green = green
-        self.blue = blue
-    }
-
+extension RGBColor {
     public init?(hex: String) {
         guard hex.first == "#" else { return nil }
         let digits = hex.dropFirst()
@@ -68,11 +64,9 @@ public struct Accent: Hashable, Sendable {
         public let onFill: RGBColor
     }
 
-    public let savedHex: String?
     public let color: RGBColor
 
     public init(savedHex: String? = nil) {
-        self.savedHex = savedHex
         color = savedHex.flatMap(RGBColor.init(hex:)) ?? .sky
     }
 
