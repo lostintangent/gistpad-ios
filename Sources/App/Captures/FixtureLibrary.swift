@@ -1,6 +1,5 @@
 #if DEBUG
     import Foundation
-    import Model
     import Store
 
     /// One deterministic account, served by Store's fixture GitHub, covering every row and screen Designer reviews.

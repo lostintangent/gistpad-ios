@@ -1,9 +1,7 @@
 import AppIntents
-import Comments
 import Editor
 import Screens
 import Model
-import Observation
 import Platform
 import SwiftUI
 import Store
@@ -179,7 +177,7 @@ struct RootView: View {
                     }
                 }
                 .libraryRail(
-                    isVisible: horizontalSizeClass == .regular && !isSignedOut,
+                    isVisible: horizontalSizeClass == .regular,
                     today: model.state.today,
                     create: libraryActions.create, openToday: libraryActions.today)
             }
@@ -412,8 +410,7 @@ struct RootView: View {
 
     private func openToday() {
         compactColumn = .detail
-        let target = DailyNote.Day()
-        Task { await model.open(.today(target)) }
+        Task { await model.open(.today()) }
     }
 
     /// The pending link, once the account it opens in has settled.
