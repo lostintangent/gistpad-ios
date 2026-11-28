@@ -157,9 +157,8 @@ private struct CommentThreadContent: View {
                             .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 12)
                             .padding(.top, quoteSpacing)
                     }
-                    .foregroundStyle(Color(uiColor: .label))
+                    .foregroundStyle(.primary)
                     .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("comment-\(comment.id)")
                 } label: {
                     Text("\(thread.replies.count) replies")
                         .font(.subheadline)
@@ -178,28 +177,14 @@ private struct CommentThreadContent: View {
             }
             Text(LocalizedStringKey(parsed.text))
                 .font(.body)
-                .tint(Color(uiColor: .systemBlue))
+                .tint(.blue)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if thread.canReply {
-                Button {
+                inlineAction("Reply", systemImage: "arrowshape.turn.up.left") {
                     model.beginReply(to: comment.id)
                     comments.focusComposer()
-                } label: {
-                    Label {
-                        Text("Reply")
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "arrowshape.turn.up.left")
-                    }
-                    .labelStyle(InlineActionLabelStyle())
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
                 }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-                .buttonStyle(.borderless)
-                .padding(.vertical, -8)
                 .disabled(model.isPosting)
                 .accessibilityLabel(Text("Reply to \(login)"))
                 .accessibilityIdentifier("comment-reply-\(comment.id)")
@@ -215,7 +200,7 @@ private struct CommentThreadContent: View {
                 Text(verbatim: comment.user?.login.first.map { String($0).uppercased() } ?? "?")
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(uiColor: .secondarySystemFill))
+                    .background(Color(.secondarySystemFill))
             }
             .frame(width: avatarSize, height: avatarSize)
             .clipShape(.circle)
@@ -269,7 +254,11 @@ private struct CommentThreadContent: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: contentSpacing) {
                 HStack(alignment: .center, spacing: 8) {
-                    quoteText(quote)
+                    Text(verbatim: quote)
+                        .font(.subheadline)
+                        // Selection handles and highlight match the comment body's.
+                        .tint(.blue)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .lineLimit(showsFullQuote ? nil : 3)
                         .textSelection(.enabled)
                         .onPreferenceChange(Text.LayoutKey.self) { layouts in
@@ -294,23 +283,12 @@ private struct CommentThreadContent: View {
                     }
                 }
                 if quoteIsLong {
-                    Button {
+                    inlineAction(
+                        showsFullQuote ? "Show Less" : "Show Full Quote",
+                        systemImage: showsFullQuote ? "chevron.up" : "chevron.down"
+                    ) {
                         showsFullQuote.toggle()
-                    } label: {
-                        Label {
-                            Text(showsFullQuote ? "Show Less" : "Show Full Quote")
-                            .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: showsFullQuote ? "chevron.up" : "chevron.down")
-                        }
-                        .labelStyle(InlineActionLabelStyle())
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
                     }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.borderless)
-                    .padding(.vertical, -8)
                 }
                 if comments.matchedThreadIDs?.contains(comment.id) == false {
                     Text("Not found in this file")
@@ -323,22 +301,17 @@ private struct CommentThreadContent: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func quoteText(_ quote: String) -> some View {
-        Text(verbatim: quote)
-            .font(.subheadline)
-            .tint(Color(uiColor: .systemBlue))
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct InlineActionLabelStyle: LabelStyle {
-    @ScaledMetric(relativeTo: .subheadline) private var spacing = 5
-
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: spacing) {
-            configuration.icon
-                .imageScale(.small)
-            configuration.title
+    private func inlineAction(
+        _ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(.secondary)
+        .buttonStyle(.borderless)
+        .padding(.vertical, -8)
     }
 }

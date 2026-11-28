@@ -186,7 +186,7 @@ struct RootView: View {
             .frame(minWidth: comments.isPresented && horizontalSizeClass == .regular ? 320 : 0)
         }
         .navigationSplitViewStyle(.balanced)
-        .commentsInspector(comments, active: active, columnVisibility: $columnVisibility)
+        .commentsInspector(comments, columnVisibility: $columnVisibility)
     }
 
     /// Prepares a file as it comes into the detail column.
@@ -367,7 +367,7 @@ struct RootView: View {
             intelligence: { comments.performAfterClosing { presentIntelligence(fileEditor) } },
             comments: comments.documentComments(for: fileEditor),
             openThreads: { comments.openThreads($0, in: fileEditor, origin: .edit) },
-            addComment: { comments.addComment(quoting: $0, in: fileEditor, origin: .edit) })
+            addComment: { comments.open(for: fileEditor, origin: .edit, quote: $0) })
     }
 
     private func preview(_ fileEditor: GistFileEditor) -> some View {
@@ -375,7 +375,7 @@ struct RootView: View {
             editor: fileEditor.editor, allowsMutations: fileEditor.details.isOwned,
             comments: comments.documentComments(for: fileEditor), scrollPosition: comments.previewPosition,
             openThreads: { comments.openThreads($0, in: fileEditor, origin: .preview) },
-            addComment: { comments.addComment(quoting: $0, in: fileEditor, origin: .preview) },
+            addComment: { comments.open(for: fileEditor, origin: .preview, quote: $0) },
             matched: { comments.matchedInPreview($0, in: fileEditor) },
             openWikilink: { target in
                 if let gist = model.state.gists.first(where: {

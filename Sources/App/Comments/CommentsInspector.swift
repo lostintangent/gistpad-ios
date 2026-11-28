@@ -47,11 +47,9 @@ struct CommentsInspector: View {
 extension View {
     /// Comments for the open gist: an inspector beside the file on a wide display, a sheet on iPhone.
     func commentsInspector(
-        _ comments: CommentsState, active: GistFileEditor?,
-        columnVisibility: Binding<NavigationSplitViewVisibility>
+        _ comments: CommentsState, columnVisibility: Binding<NavigationSplitViewVisibility>
     ) -> some View {
-        modifier(CommentsInspectorHost(
-            comments: comments, active: active, columnVisibility: columnVisibility))
+        modifier(CommentsInspectorHost(comments: comments, columnVisibility: columnVisibility))
     }
 }
 
@@ -63,7 +61,6 @@ extension EnvironmentValues {
 
 private struct CommentsInspectorHost: ViewModifier {
     @Bindable var comments: CommentsState
-    let active: GistFileEditor?
     @Binding var columnVisibility: NavigationSplitViewVisibility
     @State private var sidebarBeforeOpening: NavigationSplitViewVisibility?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -134,9 +131,6 @@ private struct CommentsInspectorHost: ViewModifier {
     private var panel: some View {
         CommentsInspector(comments: comments)
             .environment(\.isCommentsSheet, horizontalSizeClass == .compact)
-            .onChange(of: dynamicTypeSize, initial: true) { _, size in
-                if size.isAccessibilitySize { comments.detent = .large }
-            }
             .confirmationDialog(
                 "Choose Comment",
                 isPresented: choicePresented(inInspector: true),
@@ -157,14 +151,10 @@ private struct CommentsInspectorHost: ViewModifier {
     @ViewBuilder
     private var choices: some View {
         ForEach(comments.overlappingThreadIDs, id: \.self) { id in
-            if let thread = comments.model?.threads.first(where: { $0.id == id }),
-                let active {
+            if let thread = comments.model?.threads.first(where: { $0.id == id }) {
                 let author = thread.comment.user?.login ?? String(localized: "Unknown author")
                 let excerpt = String(thread.comment.parsedBody.text.prefix(80))
-                Button("\(author): \(excerpt)") {
-                    comments.overlappingThreadIDs = []
-                    comments.open(for: active, origin: comments.fileMode, threadID: id)
-                }
+                Button("\(author): \(excerpt)") { comments.chooseThread(id) }
             }
         }
     }

@@ -25,7 +25,7 @@ final class CommentsState {
 
     var isPresented = false
     private(set) var model: CommentsModel?
-    var selectedThreadID: Int64?
+    private(set) var selectedThreadID: Int64?
     /// Asks the conversation to show the selected thread again.
     private(set) var revealRevision: UInt64 = 0
     /// Where the preview scrolls to show a thread's passage.
@@ -121,10 +121,11 @@ final class CommentsState {
         }
     }
 
-    /// Starts a thread quoting text selected in one mode.
-    func addComment(quoting quote: String, in fileEditor: GistFileEditor, origin: FileMode) {
-        guard self.fileEditor === fileEditor else { return }
-        open(for: fileEditor, origin: origin, quote: quote)
+    /// Opens the thread chosen among overlapping passages.
+    func chooseThread(_ id: Int64) {
+        overlappingThreadIDs = []
+        guard let fileEditor else { return }
+        open(for: fileEditor, origin: fileMode, threadID: id)
     }
 
     /// Records which threads the preview finds a passage for. The editor keeps its own.
