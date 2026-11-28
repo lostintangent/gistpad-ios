@@ -34,14 +34,12 @@ struct PreviewWebKitTests {
         let controller = UIViewController()
         controller.view = UIView(frame: webView.frame)
         controller.view.addSubview(webView)
-        let window = try testWindow(frame: webView.frame)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+        let window = try TestWindow(size: webView.frame.size)
+        window.show(controller)
         defer {
             configuration.userContentController.removeScriptMessageHandler(forName: "gistpadPreview")
             webView.stopLoading()
-            window.isHidden = true
-            window.rootViewController = nil
+            window.close()
         }
         func evaluate(_ script: String) async throws -> Any? {
             try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page)
@@ -118,16 +116,12 @@ struct PreviewWebKitTests {
             width, controller.view.heightAnchor.constraint(equalToConstant: 500)
         ])
         controller.didMove(toParent: container)
-        let window = try testWindow(frame: CGRect(x: 0, y: 0, width: 951, height: 669))
-        window.rootViewController = container
-        window.makeKeyAndVisible()
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-        }
+        let window = try TestWindow(size: CGSize(width: 951, height: 669))
+        window.show(container)
+        defer { window.close() }
         // SwiftUI makes the web view in the hosting view's first layout pass.
         container.view.layoutIfNeeded()
-        let webView = try #require(findWebView(in: controller.view))
+        let webView = try #require(controller.view.descendants(of: WKWebView.self).first)
         await until(webView.scrollView, \.contentSize) { $0.height > 4_000 }
         // Let the preview's own initial scroll to the top land first.
         try await settle(webView)
@@ -192,7 +186,7 @@ struct PreviewWebKitTests {
                 container.view.layoutIfNeeded()
                 #expect(abs(webView.scrollView.adjustedContentInset.top - originalInset - top) <= 1)
                 try await settle(webView)
-                #expect(findWebView(in: controller.view) === webView)
+                #expect(controller.view.descendants(of: WKWebView.self).first === webView)
                 let readingOffset = webView.scrollView.contentOffset.y + webView.scrollView.adjustedContentInset.top
                 #expect(abs(readingOffset - originalReadingOffset) <= 1)
                 let pageHeight = try #require(try await webView.callAsyncJavaScript(
@@ -209,10 +203,9 @@ struct PreviewWebKitTests {
             repeating: "A paragraph long enough that the page runs well past one screen.", count: 80
         ).joined(separator: "\n\n")
         let navigation = UINavigationController(rootViewController: UIViewController())
-        let window = try testWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        window.rootViewController = navigation
-        window.makeKeyAndVisible()
-        defer { tearDown(window) }
+        let window = try TestWindow(size: CGSize(width: 402, height: 874))
+        window.show(navigation)
+        defer { window.close() }
         let preview = UIHostingController(
             rootView: MarkdownPreviewView(document: MarkdownDocument(markdown)))
         preview.title = "Below the bar"
@@ -223,7 +216,7 @@ struct PreviewWebKitTests {
         var misplaced = 0
         await completion { shown in
             _ = FrameSampler {
-                guard let scrollView = findWebView(in: preview.view)?.scrollView,
+                guard let scrollView = preview.view.descendants(of: WKWebView.self).first?.scrollView,
                       scrollView.contentSize.height > 2_000 else { return true }
                 let gap = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
                 if abs(gap) > 0.5 || scrollView.adjustedContentInset.top < 1 { misplaced += 1 }
@@ -246,16 +239,15 @@ struct PreviewWebKitTests {
             "## Section \($0)\n\n" + Array(repeating: paragraph, count: 4).joined(separator: "\n\n")
         }.joined(separator: "\n\n")
         let navigation = UINavigationController(rootViewController: UIViewController())
-        let window = try testWindow(frame: CGRect(origin: .zero, size: size))
-        window.rootViewController = navigation
-        window.makeKeyAndVisible()
-        defer { tearDown(window) }
+        let window = try TestWindow(size: size)
+        window.show(navigation)
+        defer { window.close() }
         let preview = UIHostingController(
             rootView: MarkdownPreviewView(document: MarkdownDocument(markdown)))
         preview.title = "Contents"
         navigation.pushViewController(preview, animated: false)
         navigation.view.layoutIfNeeded()
-        let webView = try #require(findWebView(in: preview.view))
+        let webView = try #require(preview.view.descendants(of: WKWebView.self).first)
         let scrollView = webView.scrollView
         await until(scrollView, \.contentSize) { $0.height > 3_000 }
         try await settle(webView)
@@ -276,12 +268,11 @@ struct PreviewWebKitTests {
     func aTerminatedWebProcessRendersAgain() async throws {
         let controller = UIHostingController(
             rootView: MarkdownPreviewView(document: MarkdownDocument("# Still here\n\nKeep this paragraph.")))
-        let window = try testWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        defer { tearDown(window) }
+        let window = try TestWindow(size: CGSize(width: 402, height: 874))
+        window.show(controller)
+        defer { window.close() }
         controller.view.layoutIfNeeded()
-        let webView = try #require(findWebView(in: controller.view))
+        let webView = try #require(controller.view.descendants(of: WKWebView.self).first)
         #expect(try await text(of: "h1", in: webView) == "Still here")
 
         try killWebContent(of: webView)
@@ -294,12 +285,11 @@ struct PreviewWebKitTests {
     func aFailedPageGivesWay() async throws {
         let controller = UIHostingController(
             rootView: MarkdownPreviewView(document: MarkdownDocument("# Failing")))
-        let window = try testWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        defer { tearDown(window) }
+        let window = try TestWindow(size: CGSize(width: 402, height: 874))
+        window.show(controller)
+        defer { window.close() }
         controller.view.layoutIfNeeded()
-        let webView = try #require(findWebView(in: controller.view))
+        let webView = try #require(controller.view.descendants(of: WKWebView.self).first)
         #expect(try await text(of: "h1", in: webView) == "Failing")
 
         // A message the page posts arrives before the script that posted it returns.
@@ -309,12 +299,7 @@ struct PreviewWebKitTests {
                 { type: "failure", generation: 1, message: "Probe" });
             """, arguments: [:], in: nil, contentWorld: .page)
         controller.view.layoutIfNeeded()
-        #expect(findWebView(in: controller.view) == nil)
-    }
-
-    private func tearDown(_ window: UIWindow) {
-        window.isHidden = true
-        window.rootViewController = nil
+        #expect(controller.view.descendants(of: WKWebView.self).first == nil)
     }
 
     /// Returns the text of the first element matching `selector`, once the page has one.
@@ -344,36 +329,11 @@ struct PreviewWebKitTests {
         #expect(kill(pid, SIGKILL) == 0)
     }
 
-    private func findWebView(in view: UIView) -> WKWebView? {
-        if let webView = view as? WKWebView { return webView }
-        return view.subviews.lazy.compactMap { findWebView(in: $0) }.first
-    }
-
     private func settle(_ webView: WKWebView) async throws {
         _ = try await webView.callAsyncJavaScript(
             "await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));",
             arguments: [:], in: nil, contentWorld: .page)
     }
-
-    private func testWindow(frame: CGRect) throws -> UIWindow {
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = frame
-        return window
-    }
-}
-
-/// Returns once `keyPath` of `object` meets `condition`, checking each value it changes to.
-private func until<Object: NSObject, Value: Sendable>(
-    _ object: Object, _ keyPath: KeyPath<Object, Value>, _ condition: (Value) -> Bool
-) async {
-    let (values, send) = AsyncStream<Value>.makeStream()
-    let observation = object.observe(keyPath, options: [.initial, .new]) { _, change in
-        if let value = change.newValue { send.yield(value) }
-    }
-    defer { observation.invalidate() }
-    for await value in values where condition(value) { return }
 }
 
 /// Runs `sample` once per display frame for as long as it returns true. The display link keeps the

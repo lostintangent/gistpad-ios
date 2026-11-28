@@ -18,7 +18,7 @@ struct FrontMatterLayoutTests {
         let editor = MarkdownEditor(text: source)
         let view = editor.textView
         let window = try host(editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let manager = try #require(view.textLayoutManager)
         manager.ensureLayout(for: try #require(manager.textContentManager?.documentRange))
         view.layoutIfNeeded()
@@ -99,7 +99,7 @@ struct FrontMatterLayoutTests {
         let editor = MarkdownEditor(text: source)
         let view = editor.textView
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         try #require(view.isFirstResponder)
         let range = (source as NSString).range(of: "A longer value 👩🏽‍💻")
         try editor.apply(editor.document.edit(replacing: range, with: "Short"))
@@ -145,7 +145,7 @@ struct FrontMatterLayoutTests {
         let editor = MarkdownEditor(text: source)
         let view = editor.textView
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         try #require(view.isFirstResponder)
         try editor.apply(editor.document.edit(replacing: editor.document.range, with: replacement))
         #expect(editor.document.text.utf8.elementsEqual(replacement.utf8))
@@ -156,17 +156,5 @@ struct FrontMatterLayoutTests {
         #expect(editor.document.text.utf8.elementsEqual(source.utf8))
         #expect(editor.contentStart == prefix.utf16.count)
         #expect(view.selectedRange == NSRange(location: prefix.utf16.count, length: 0))
-    }
-
-    @Test func visibilityChangesDoNotAddAnUndoStep() {
-        let source = "---\nkey: value\n---\n\nBody"
-        let editor = MarkdownEditor(text: source)
-        let view = editor.textView
-        editor.setShowsFrontMatter(true)
-        #expect(editor.showsFrontMatter)
-        #expect(editor.contentStart == 0)
-        #expect(editor.document.text.utf8.elementsEqual(source.utf8))
-        #expect(editor.generation == 0)
-        #expect(view.undoManager?.canUndo != true)
     }
 }

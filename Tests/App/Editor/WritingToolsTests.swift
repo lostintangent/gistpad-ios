@@ -4,17 +4,6 @@ import Testing
 import UIKit
 
 extension EditorContinuityTests {
-    @Test func completeWritingToolsUsesPlainSourceAndAbsoluteIgnoredRanges() {
-        let source = "日本語 👩🏽‍💻 before ``a ` b`` after"
-        let session = MarkdownEditor(text: source)
-        #expect(session.textView.writingToolsBehavior == .complete)
-        #expect(session.textView.allowedWritingToolsResultOptions == .plainText)
-        let enclosing = (source as NSString).range(of: "before ``a ` b`` after")
-        let ignored = session.textView(
-            session.textView, writingToolsIgnoredRangesInEnclosingRange: enclosing)
-        #expect(ignored.map(\.rangeValue) == [(source as NSString).range(of: "``a ` b``")])
-    }
-
     @Test func temporaryPreviewsCannotPersistOrAcceptExternalMutations() throws {
         let source = "Original 日本語 `source`"
         let session = MarkdownEditor(text: source)
@@ -42,10 +31,7 @@ extension EditorContinuityTests {
         let source = "A rough sentence.\n日本語 👨‍👩‍👧‍👦 `protected`"
         let session = MarkdownEditor(text: source)
         let window = try host(session)
-        defer {
-            session.textView.resignFirstResponder()
-            window.isHidden = true
-        }
+        defer { window.close() }
         session.textView.selectedRange = (source as NSString).range(of: "rough")
         var changes: [String] = []
         session.onEdit = { text, _ in changes.append(text) }

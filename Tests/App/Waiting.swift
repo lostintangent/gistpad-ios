@@ -11,6 +11,18 @@ func until(_ condition: @escaping @MainActor () -> Bool) async {
     for await met in Observations(condition) where met { return }
 }
 
+/// Returns once `keyPath` of `object` meets `condition`, checking each value it changes to.
+func until<Object: NSObject, Value: Sendable>(
+    _ object: Object, _ keyPath: KeyPath<Object, Value>, _ condition: (Value) -> Bool
+) async {
+    let (values, send) = AsyncStream<Value>.makeStream()
+    let observation = object.observe(keyPath, options: [.initial, .new]) { _, change in
+        if let value = change.newValue { send.yield(value) }
+    }
+    defer { observation.invalidate() }
+    for await value in values where condition(value) { return }
+}
+
 /// Returns once `start` calls the completion it's handed, as an animation does when it's done.
 func completion(_ start: (@escaping @Sendable () -> Void) -> Void) async {
     let (finished, finish) = AsyncStream<Never>.makeStream()

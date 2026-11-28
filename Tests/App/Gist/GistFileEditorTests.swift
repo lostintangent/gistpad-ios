@@ -39,7 +39,7 @@ struct GistFileEditorTests {
         let fixture = try await makeFixture()
         let fileEditor = try await fixture.open()
         let window = try host(fileEditor.editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let image = "\n![Image](https://example.test/image.png)"
         let draft = fileEditor.file.nextDraft
         try await fileEditor.append(image, to: draft)
@@ -61,7 +61,7 @@ struct GistFileEditorTests {
         let fixture = try await makeFixture()
         let fileEditor = try await fixture.open()
         let window = try host(fileEditor.editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let editor = fileEditor.editor.textView
         editor.becomeFirstResponder()
         editor.selectedRange = NSRange(location: 4, length: 0)
@@ -92,18 +92,13 @@ struct GistFileEditorTests {
         let model = fixture.model
         await model.start()
         await model.open(.gist(id: "frontmatter"))
-        let file = try #require(model.activeEditor?.file)
-        let fileEditor = GistFileEditor(file: file, model: model)
-        let editor = fileEditor.editor
+        let editor = try #require(model.activeEditor).editor
         let generation = editor.generation
         let view = editor.textView
         #expect(editor.showsFrontMatter)
         #expect(editor.contentStart == 0)
         #expect(view.selectedRange == .init(location: 0, length: 0))
-        _ = try await fixture.accounts.update(
-            [.setBoolean(.showFrontmatter, false)], accountID: fixture.account.id)
-        await model.refresh()
-        try await fileEditor.refreshMetadata()
+        try await model.updatePreferences([.setBoolean(.showFrontmatter, false)])
         #expect(!editor.showsFrontMatter)
         #expect(editor.contentStart == prefix.utf16.count)
         #expect(editor.textView === view)
@@ -117,7 +112,7 @@ struct GistFileEditorTests {
         let fixture = try await makeFixture()
         let fileEditor = try await fixture.open()
         let window = try host(fileEditor.editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         edit(fileEditor, to: "Mine")
         #expect(await fileEditor.waitForLocalSave())
         fixture.server.edit("a", files: ["README.md": "From GitHub 日本語"])
@@ -158,7 +153,7 @@ private extension ModelFixture {
     func open() async throws -> GistFileEditor {
         if model.account == nil { await model.start() }
         await model.open(.gist(id: "a"))
-        return GistFileEditor(file: try #require(model.activeEditor?.file), model: model)
+        return try #require(model.activeEditor)
     }
 
     /// The editor's file as it's saved on this iPhone.

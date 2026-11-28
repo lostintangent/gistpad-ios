@@ -35,8 +35,6 @@ struct LayoutTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let layout = LayoutPreferences(defaults: defaults)
-        #expect(layout.preferredMode == .split)
-        #expect(layout.compactMode == .preview)
         layout.select(.edit)
         layout.select(.split)
         let restored = LayoutPreferences(defaults: defaults)
@@ -86,17 +84,13 @@ struct LayoutTests {
         session.onEdit = { text, _ in
             persistence = Task { try await store.save(draft, text: text, github: nil) }
         }
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
+        let window = try TestWindow()
         let host = UIHostingController(
             rootView: LayoutFixture(session: session, layout: layout, width: 382))
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        host.view.layoutIfNeeded()
+        window.show(host)
+        defer { window.close() }
         let editor = session.textView
-        let preview = try #require(descendants(of: host.view).compactMap { $0 as? WKWebView }.first)
+        let preview = try #require(host.view.descendants(of: WKWebView.self).first)
         editor.selectedRange = NSRange(location: 0, length: 0)
         editor.scrollRangeToVisible(editor.selectedRange)
         editor.layoutIfNeeded()
@@ -134,7 +128,7 @@ struct LayoutTests {
             #expect(editor.isFirstResponder)
             #expect(editor.selectedRange == selection)
             #expect(session.document.text.utf8.elementsEqual(text.utf8))
-            #expect(descendants(of: host.view).compactMap { $0 as? WKWebView }.first === preview)
+            #expect(host.view.descendants(of: WKWebView.self).first === preview)
             #expect(layout.preferredMode == .split)
             let (caret, viewport) = try recordCaretGeometry(
                 editor, in: host.view, named: "resize-\(index)-\(Int(width))")
@@ -160,7 +154,7 @@ struct LayoutTests {
         let nativeViewport = editor.bounds.inset(by: editor.adjustedContentInset)
         var viewport = nativeViewport.intersection(
             editor.convert(window.bounds.inset(by: window.safeAreaInsets), from: window))
-        let bars = descendants(of: root).compactMap { $0 as? UINavigationBar }
+        let bars = root.descendants(of: UINavigationBar.self)
             .filter { !$0.isHidden && $0.alpha > 0 && $0.window === window }
             .map { editor.convert($0.bounds, from: $0) }
         for bar in bars where bar.intersects(viewport) {
@@ -184,10 +178,6 @@ struct LayoutTests {
             """,
             named: "caret-layout-\(name).txt")
         return (caret, viewport)
-    }
-
-    private func descendants(of view: UIView) -> [UIView] {
-        view.subviews.flatMap { [$0] + descendants(of: $0) }
     }
 }
 

@@ -10,7 +10,7 @@ struct CommentAnnotatorTests {
     @Test func typingKeepsPillsAndMutesANewListMarker() throws {
         let editor = MarkdownEditor(text: "A native note\n")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         editor.comments = DocumentComments(quotes: [CommentQuote(threadID: 10, quote: "native")])
         editor.textView.layoutIfNeeded()
         #expect(editor.commentAnnotator.backgroundLayer.sublayers?.isEmpty == false)
@@ -32,7 +32,7 @@ struct CommentAnnotatorTests {
     @Test func annotationsPreserveExactSourceGenerationSelectionAndNativeUndo() throws {
         let editor = MarkdownEditor(text: "A native note")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let undo = try #require(editor.textView.undoManager)
         undo.removeAllActions()
         try editor.apply(editor.document.edit(replacing: NSRange(location: 0, length: 1), with: "The"))
@@ -99,7 +99,7 @@ struct CommentAnnotatorTests {
             "# Comment notebook\n\n🫧 A quiet native note, with **careful** words.\n" + added
         let editor = MarkdownEditor(text: source)
         let window = try host(editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         var quotes: [String] = []
         editor.commentAnnotator.addComment = { quotes.append($0) }
         editor.comments = DocumentComments(quotes: [
@@ -148,7 +148,7 @@ struct CommentAnnotatorTests {
             + "A late native passage."
         let editor = MarkdownEditor(text: text)
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         editor.textView.resignFirstResponder()
         let top = CGPoint(x: 0, y: -editor.textView.adjustedContentInset.top)
         editor.revealThread(60)
@@ -243,7 +243,7 @@ struct CommentAnnotatorTests {
     @Test func annotationsStepAsideForWritingToolsAndFindWithoutChangingSource() async throws {
         let editor = MarkdownEditor(text: "A native note")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         editor.comments = DocumentComments(
             quotes: [CommentQuote(threadID: 10, quote: "native")], selectedThreadID: 10)
@@ -287,6 +287,6 @@ struct CommentAnnotatorTests {
 }
 
 /// Whether the editor marks `location` as a quoted passage.
-@MainActor private func annotated(_ editor: MarkdownEditor, at location: Int) -> Bool {
+private func annotated(_ editor: MarkdownEditor, at location: Int) -> Bool {
     editor.commentAnnotator.passages.contains { NSLocationInRange(location, $0.annotation.range) }
 }

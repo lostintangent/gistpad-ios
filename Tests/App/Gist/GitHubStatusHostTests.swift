@@ -13,8 +13,8 @@ struct GitHubStatusHostTests {
             "Paragraph \($0) leaves enough room for a useful thought and a retained writing position."
         }.joined(separator: "\n\n")
         let host = try StatusHost(source: source)
-        defer { host.close() }
-        let session = try #require(host.session)
+        defer { host.window.close() }
+        let session = host.session
         let editor = session.textView
         var geometry: [String] = []
         func sourceAtViewportTop() -> Int? {
@@ -95,17 +95,11 @@ private final class StatusModel {
 
 private struct StatusFixture: View {
     @Bindable var model: StatusModel
-    var session: MarkdownEditor?
+    let session: MarkdownEditor
 
     var body: some View {
         NavigationStack {
-            Group {
-                if let session {
-                    MarkdownEditorView(editor: session)
-                } else {
-                    Text("A real page remains in place.")
-                }
-            }
+            MarkdownEditorView(editor: session)
                 .navigationTitle("A note")
                 .toolbar {
                     if let failure = model.state {
@@ -122,23 +116,17 @@ private struct StatusFixture: View {
 
 private final class StatusHost {
     let model = StatusModel()
-    let window: UIWindow
+    let window: TestWindow
     let view: UIView
-    let session: MarkdownEditor?
-    private let previous: UIWindow?
+    let session: MarkdownEditor
 
     init(source: String) throws {
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        previous = scene.windows.first(where: \.isKeyWindow)
         session = MarkdownEditor(text: source)
-        window = UIWindow(windowScene: scene)
+        window = try TestWindow()
         let controller = UIHostingController(
             rootView: StatusFixture(model: model, session: session).accent(savedHex: "#FACC15"))
         view = controller.view
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        window.layoutIfNeeded()
+        window.show(controller)
     }
 
     var presented: UIViewController? { window.rootViewController?.presentedViewController }
@@ -149,13 +137,5 @@ private final class StatusHost {
             controller as? UINavigationController ?? controller.children.lazy.compactMap(navigation).first
         }
         return window.rootViewController.flatMap(navigation).map { !$0.isToolbarHidden } ?? false
-    }
-
-    func close() {
-        window.rootViewController?.dismiss(animated: false)
-        window.endEditing(true)
-        window.isHidden = true
-        window.rootViewController = nil
-        previous?.makeKeyAndVisible()
     }
 }

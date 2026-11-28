@@ -166,17 +166,14 @@ struct PlatformTests {
         let note = try #require(try LibrarySnapshot.read()?.files.first {
             $0.link == .gist(id: "daily123", filename: DailyNote.Day().filename)
         })
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(
-            rootView: RootView(model: fixture.model).environment(\.scenePhase, .active))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
+        let window = try TestWindow()
+        window.show(UIHostingController(
+            rootView: RootView(model: fixture.model).environment(\.scenePhase, .active)))
+        defer { window.close() }
         // Launch restores the account before it returns to the app.
         await until { fixture.model.isForeground }
         window.layoutIfNeeded()
-        #expect(scene.activationState == .foregroundActive)
+        #expect(window.windowScene?.activationState == .foregroundActive)
         #expect(fixture.model.state.selectedID != nil)
         #expect(fixture.model.isForeground)
         #expect(fileEditor.editor.textView.window != nil)
@@ -212,14 +209,9 @@ struct PlatformTests {
         let fixture = try await PlatformFixture.make()
         defer { fixture.cleanUp() }
         let fileEditor = try await fixture.fileEditor()
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(
-            rootView: MarkdownEditorView(editor: fileEditor.editor))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
+        let window = try TestWindow()
+        window.show(UIHostingController(rootView: MarkdownEditorView(editor: fileEditor.editor)))
+        defer { window.close() }
         let original = fileEditor.editor.document.text
         fixture.fixture.server.intercept { request in
             request.url?.path.hasPrefix("/storage/v1/object/assets/daily123/") == true ? .init() : nil

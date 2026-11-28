@@ -1,16 +1,15 @@
 @testable import Editor
 import Markdown
-import SwiftUI
 import Testing
 import UIKit
 
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct EditorContinuityTests {
     @Test func sameTextViewSelectionAndUndoSurviveRepeatedResize() throws {
-        let source = EditorFixture.markdown
+        let source = Self.longNote
         let session = MarkdownEditor(text: source)
         let window = try host(session)
-        defer { window.isHidden = true }
+        defer { window.close() }
         session.textView.selectedRange = NSRange(location: 8, length: 0)
         session.textView.undoManager?.beginUndoGrouping()
         session.textView.insertText("📝日本語")
@@ -31,7 +30,7 @@ struct EditorContinuityTests {
     @Test func programmaticMarkedTextSurvivesResizeWithoutHighlighting() throws {
         let session = MarkdownEditor(text: "日本語のノート\n👨‍👩‍👧‍👦")
         let window = try host(session)
-        defer { window.isHidden = true }
+        defer { window.close() }
         session.textView.selectedRange = NSRange(location: 0, length: 0)
         session.textView.setMarkedText("にほんご", selectedRange: NSRange(location: 4, length: 0))
         #expect(session.textView.markedTextRange != nil)
@@ -52,7 +51,7 @@ struct EditorContinuityTests {
         let source = "- [ ] Duplicate\n- [ ] Duplicate"
         let session = MarkdownEditor(text: source)
         let window = try host(session)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let edit = session.document.edit(
             replacing: (source as NSString).range(of: "[ ]", options: .backwards), with: "[x]")
         try session.apply(edit)
@@ -72,7 +71,7 @@ struct EditorContinuityTests {
         let source = "👨‍👩‍👧‍👦\n- [ ] Duplicate\n- [ ] Duplicate\n日本語"
         let session = MarkdownEditor(text: source)
         let window = try host(session, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         session.textView.selectedRange = NSRange(location: 0, length: 0)
         try session.apply(
             session.document.edit(replacing: (source as NSString).range(of: "[ ]", options: .backwards), with: "[x]"))
@@ -86,7 +85,7 @@ struct EditorContinuityTests {
     @Test func reloadShowsNewerTextOutsideUndoAndOnEdit() throws {
         let session = MarkdownEditor(text: "Old")
         let window = try host(session, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         var edits = 0
         session.onEdit = { _, _ in edits += 1 }
         session.reload("Newer")
@@ -96,10 +95,10 @@ struct EditorContinuityTests {
     }
 
     @Test func readingAnchorSurvivesReflow() throws {
-        let source = EditorFixture.markdown
+        let source = Self.longNote
         let session = MarkdownEditor(text: source)
         let window = try host(session, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = session.textView
         let manager = try #require(view.textLayoutManager)
         manager.ensureLayout(for: try #require(manager.textContentManager?.documentRange))
@@ -136,4 +135,35 @@ struct EditorContinuityTests {
             #expect(session.document.text.utf8.elementsEqual(source.utf8))
         }
     }
+
+    /// A long note with front matter, code, several scripts and Markdown on every line, so a
+    /// resize reflows real text.
+    private static let longNote =
+        """
+        ---
+        title: A notebook that keeps its place
+        ---
+
+        ```swift
+        let notebook = "Markdown is the source of truth"
+        ```
+
+        """
+        + (1...240).map { index in
+            """
+
+            ## Field note \(index)
+
+            A quiet notebook keeps its words through every change of shape. Line \(index) contains **Markdown**, `let note = "unchanged"` and a [reference](https://gistpad.dev).
+
+            日本語の入力を途中で止めても、文章と選択範囲を保ちます。ひらがな、カタカナ、漢字。
+            العربية تظل كما كتبتها. עברית נשארת ללא שינוי.
+            Emoji: 👨‍👩‍👧‍👦 🧑🏽‍💻 🏳️‍🌈 🇯🇵 cafe\u{301} 📝
+
+            - [ ] Duplicate task
+            - [ ] Duplicate task
+            - [x] This is a synthetic fixture, not a real gist.
+
+            """
+        }.joined()
 }

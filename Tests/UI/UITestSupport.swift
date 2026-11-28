@@ -32,6 +32,15 @@ extension XCUIElement {
 
     /// The element's value as text, or nil while it's missing, which reading `value` fails on.
     var text: String? { (try? snapshot())?.value as? String }
+
+    /// A section header's count, without its Expanded or Collapsed state.
+    var countValue: String? { text?.components(separatedBy: ", ").first }
+
+    /// Scrolls the Library until this element sits clear of the bottom search bar.
+    func scrollIntoView(in app: XCUIApplication) {
+        let list = app.element("library-list")
+        for _ in 0..<8 where !(isTappable && frame.maxY < list.frame.maxY - 100) { list.swipeUp() }
+    }
 }
 
 extension XCUIApplication {

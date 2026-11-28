@@ -69,14 +69,14 @@ struct RootViewTests {
                 picker.sendActions(for: .valueChanged)
                 await host.settle()
                 if showsPreview {
-                    let preview = try #require(host.descendants.compactMap { $0 as? WKWebView }.first)
+                    let preview = try #require(host.window.descendants(of: WKWebView.self).first)
                     #expect(try await host.renders("retained", in: preview))
                 } else {
                     // Edit shows the source at the top and waits for a tap to raise the keyboard.
                     try #require(host.isVisible(editor))
                     await host.keyboard(visible: false)
                     let caret = try host.caret(in: editor)
-                    let bar = try #require(host.descendants.compactMap { $0 as? UINavigationBar }.last)
+                    let bar = try #require(host.window.descendants(of: UINavigationBar.self).last)
                     let top = bar.convert(bar.bounds, to: host.window).maxY
                     #expect(!editor.isFirstResponder)
                     #expect(editor.text.utf8.elementsEqual(text.utf8))
@@ -370,7 +370,7 @@ struct RootViewTests {
         editor.selectedRange = selection
         let accessory = try #require(editor.inputAccessoryView)
         let entry = try #require(
-            host.descendants(of: accessory).compactMap { $0 as? UIButton }.first {
+            accessory.descendants(of: UIButton.self).first {
                 $0.accessibilityIdentifier == "editor-intelligence"
             })
         #expect(entry.isEnabled)
@@ -387,12 +387,11 @@ struct RootViewTests {
 /// The app's root view in a real window, around a fixture library.
 private struct NavigationHost {
     let model: GistPadModel
-    let window: UIWindow
+    let window: TestWindow
     let root: UIViewController
     let pending: PendingLink
     let layout: LayoutPreferences
     private let suite: String
-    private let previousWindow: UIWindow?
 
     init(
         fixture: ModelFixture, model: GistPadModel? = nil, pending: PendingLink = PendingLink(),
@@ -403,24 +402,16 @@ private struct NavigationHost {
         suite = "RootView-\(UUID())"
         layout = LayoutPreferences(defaults: try #require(UserDefaults(suiteName: suite)))
         layout.select(mode)
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        previousWindow = scene.windows.first(where: \.isKeyWindow)
-        window = UIWindow(windowScene: scene)
-        let sceneBounds = scene.effectiveGeometry.coordinateSpace.bounds
+        window = try TestWindow()
         // A compact host is a phone even when the simulator is an open Duo.
-        let width: CGFloat =
-            switch sizeClass {
-            case .regular: 1180
-            case .compact: min(sceneBounds.width, 440)
-            default: sceneBounds.width
-            }
-        window.frame = CGRect(
-            origin: sceneBounds.origin, size: CGSize(width: width, height: sceneBounds.height))
+        switch sizeClass {
+        case .regular: window.frame.size.width = 1180
+        case .compact: window.frame.size.width = min(window.frame.width, 440)
+        default: break
+        }
         if let sizeClass { window.traitOverrides.horizontalSizeClass = sizeClass }
         root = UIHostingController(rootView: RootView(model: self.model, layout: layout, pending: pending))
-        window.rootViewController = root
-        window.makeKeyAndVisible()
+        window.show(root)
         guard waitsForStart else { return }
         let model = self.model
         await until { model.phase == .ready && model.gistCache != nil }
@@ -444,37 +435,29 @@ private struct NavigationHost {
         window.layoutIfNeeded()
     }
 
-    var descendants: [UIView] {
-        descendants(of: window)
-    }
-
-    func descendants(of view: UIView) -> [UIView] {
-        [view] + view.subviews.flatMap { descendants(of: $0) }
-    }
-
     func editor(text: String) -> UITextView? {
-        descendants.compactMap { $0 as? UITextView }.first { $0.text == text && $0.window === window }
+        window.descendants(of: UITextView.self).first { $0.text == text && $0.window === window }
     }
 
     /// The titles in the window's navigation bars.
     var titles: [String] {
-        descendants.compactMap { ($0 as? UINavigationBar)?.topItem?.title }
+        window.descendants(of: UINavigationBar.self).compactMap(\.topItem?.title)
     }
 
     /// The file's Edit, Preview (and Split, when wide) control.
     var picker: UISegmentedControl? {
-        descendants.compactMap { $0 as? UISegmentedControl }.last
+        window.descendants(of: UISegmentedControl.self).last
     }
 
     /// Pops the pushed file the way the system back button does on iPhone.
     func returnToLibrary() {
-        descendants.lazy.compactMap { $0.next as? UINavigationController }
+        window.descendants().lazy.compactMap { $0.next as? UINavigationController }
             .first { $0.viewControllers.count > 1 }?
             .popViewController(animated: false)
     }
 
     var isLibraryVisible: Bool {
-        let bars = descendants.compactMap { $0 as? UINavigationBar }.filter {
+        let bars = window.descendants(of: UINavigationBar.self).filter {
             $0.topItem?.title == "GistPad" && isVisible($0)
         }
         for bar in bars {
@@ -521,12 +504,7 @@ private struct NavigationHost {
 
     /// Whether the preview shows `text`, once WebKit has loaded the page and the note has rendered.
     func renders(_ text: String, in preview: WKWebView) async throws -> Bool {
-        let (loaded, finish) = AsyncStream<Never>.makeStream()
-        let loading = preview.observe(\.isLoading, options: [.initial, .new]) { _, change in
-            if change.newValue == false { finish.finish() }
-        }
-        for await _ in loaded {}
-        loading.invalidate()
+        await until(preview, \.isLoading) { !$0 }
         return try await preview.callAsyncJavaScript(
             """
             const shows = () => document.body.innerText.includes(text);
@@ -548,9 +526,7 @@ private struct NavigationHost {
         await settle()
         window.endEditing(true)
         await keyboard(visible: false)
-        window.isHidden = true
-        window.rootViewController = nil
-        previousWindow?.makeKeyAndVisible()
+        window.close()
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 }

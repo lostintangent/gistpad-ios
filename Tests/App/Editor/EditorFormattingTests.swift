@@ -9,7 +9,7 @@ struct EditorFormattingTests {
     @Test func formattingIsOneNativeUndoWithFinalSelection() throws {
         let editor = MarkdownEditor(text: "A 日本語 note")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let originalSelection = (editor.document.text as NSString).range(of: "日本語")
         editor.textView.selectedRange = originalSelection
         editor.textView.undoManager?.removeAllActions()
@@ -51,7 +51,7 @@ struct EditorFormattingTests {
     @Test func compositionWritingToolsAndReadOnlyBlockFormatting() throws {
         let editor = MarkdownEditor(text: "note")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let edit = editor.document.edit(bolding: NSRange(location: 0, length: 4))
         editor.textViewWritingToolsWillBegin(editor.textView)
         editor.find()
@@ -88,7 +88,7 @@ struct EditorFormattingTests {
         }
         let editor = MarkdownEditor(text: "- note")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         editor.textViewWritingToolsWillBegin(editor.textView)
         #expect(
             editor.textView(
@@ -110,7 +110,7 @@ struct EditorFormattingTests {
     @Test func aBracketPairUndoesInOneStepAndSteppingOverAddsNone() throws {
         let editor = MarkdownEditor(text: "Vagabond ")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         view.selectedRange = NSRange(location: 9, length: 0)
         view.undoManager?.removeAllActions()
@@ -137,7 +137,7 @@ struct EditorFormattingTests {
     @Test func aURLTypedOverDiscontiguousSelectionsKeepsTheWordsBetween() throws {
         let editor = MarkdownEditor(text: "one keep two")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         view.selectedRanges = [NSRange(location: 0, length: 3), NSRange(location: 9, length: 3)]
         view.insertText("https://example.test")
@@ -147,7 +147,7 @@ struct EditorFormattingTests {
     @Test func indentAndOutdentRetainSelectionAndNativeUndo() throws {
         let editor = MarkdownEditor(text: "- 日本語\n- next")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let original = editor.document.text
         editor.textView.selectedRange = NSRange(location: 0, length: original.utf16.count)
         editor.textView.undoManager?.removeAllActions()
@@ -164,7 +164,7 @@ struct EditorFormattingTests {
     @Test func swipeIndentsAListLineAndIgnoresProse() throws {
         let editor = MarkdownEditor(text: "- item\nplain")
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let caret = NSRange(location: editor.document.text.utf16.count, length: 0)
         editor.textView.selectedRange = caret
         editor.textView.layoutIfNeeded()
@@ -197,7 +197,7 @@ struct EditorFormattingTests {
     @Test func keyboardBarBoldEditsTheSessionAndImageNeedsAnAction() throws {
         let editor = MarkdownEditor(text: "A note")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let toolbar = try #require(editor.textView.inputAccessoryView as? KeyboardBar)
         let items = toolbar.buttons.arrangedSubviews.compactMap { $0 as? UIButton }
         let style = try #require(items.first { $0.accessibilityLabel == "Text Style" }?.menu)
@@ -223,7 +223,7 @@ struct EditorFormattingTests {
     @Test func voiceOverNamesTheTextViewByTheScreensTitle() throws {
         let editor = MarkdownEditor(text: "A note")
         let window = try hostEditor(editor, title: "Saturday walk")
-        defer { window.isHidden = true }
+        defer { window.close() }
         #expect(editor.textView.accessibilityLabel == "Saturday walk")
     }
 
@@ -231,7 +231,7 @@ struct EditorFormattingTests {
         let editor = MarkdownEditor(text: "A note")
         var requests = 0
         let window = try hostEditor(editor, intelligence: { requests += 1 })
-        defer { window.isHidden = true }
+        defer { window.close() }
         editor.textView.undoManager?.removeAllActions()
         let toolbar = try #require(editor.textView.inputAccessoryView as? KeyboardBar)
         let button = try #require(
@@ -249,7 +249,7 @@ struct EditorFormattingTests {
     @Test func nativeFindAndReplaceKeepsURLReplacementsLiteral() throws {
         let editor = MarkdownEditor(text: "A note and another note")
         let window = try hostEditor(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let interaction = try #require(editor.textView.findInteraction)
         editor.find(replacing: true)
         defer { interaction.dismissFindNavigator() }

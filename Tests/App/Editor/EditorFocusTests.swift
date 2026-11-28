@@ -14,7 +14,7 @@ struct EditorFocusTests {
         #expect(editor.textView.selectedRange == end)
         #expect(!editor.textView.isFirstResponder)
         let window = try host(editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         #expect(editor.textView.isFirstResponder)
         #expect(editor.isEditing)
         #expect(editor.textView.selectedRange == end)
@@ -27,7 +27,7 @@ struct EditorFocusTests {
         let source = (1...200).map { "Line \($0)" }.joined(separator: "\n")
         let editor = MarkdownEditor(text: source)
         let window = try host(editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         let manager = try #require(view.textLayoutManager)
         manager.ensureLayout(for: try #require(manager.textContentManager?.documentRange))
@@ -58,7 +58,7 @@ struct EditorFocusTests {
         }.joined(separator: "\n\n")
         let editor = MarkdownEditor(text: source)
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         let manager = try #require(view.textLayoutManager)
         let exact = view.contentSize.height
@@ -78,7 +78,7 @@ struct EditorFocusTests {
         let items = String(repeating: "- 🌅 Morning 日本語 with **bold**\n- 👩🏽‍💻 Code with `ticks`\n", count: 20)
         let editor = MarkdownEditor(text: "# Today\n\n" + items)
         let window = try host(editor)
-        defer { window.isHidden = true }
+        defer { window.close() }
         let view = editor.textView
         view.selectedRange = NSRange(location: 13, length: 0)
         // The first highlight on screen can fix the fonts of emoji and Japanese the opening painted.
@@ -96,7 +96,7 @@ struct EditorFocusTests {
         let editor = MarkdownEditor(text: "note")
         editor.requestFocusAtEnd()
         let window = try host(editor, focused: false)
-        defer { window.isHidden = true }
+        defer { window.close() }
         #expect(editor.textView.isFirstResponder)
         let undo = try #require(editor.textView.undoManager)
         undo.removeAllActions()

@@ -15,12 +15,14 @@ struct FileSwitchingTests {
     func supersededContainersCannotReconfigureDetachOrReclaimTheEditor(composing: Bool) throws {
         let source = "# A retained source\nAn editable thought."
         let editor = MarkdownEditor(text: source)
-        let fixture = try SourceHostWindow()
-        defer { fixture.close() }
+        let window = try TestWindow()
+        let root = UIViewController()
+        window.show(root)
+        defer { window.close() }
         let outgoing = TextViewHost(editor: editor)
-        outgoing.frame = fixture.root.view.bounds
+        outgoing.frame = root.view.bounds
         outgoing.configure { $0.isHidden = false }
-        fixture.root.view.addSubview(outgoing)
+        root.view.addSubview(outgoing)
         let textView = editor.textView
         try #require(textView.becomeFirstResponder())
         textView.selectedRange = NSRange(location: 0, length: 0)
@@ -38,13 +40,13 @@ struct FileSwitchingTests {
         let generation = editor.generation
         let accessory = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 72))
         let incoming = TextViewHost(editor: editor)
-        incoming.frame = fixture.root.view.bounds
+        incoming.frame = root.view.bounds
         incoming.configure {
             $0.isHidden = false
             $0.inputAccessoryView = accessory
         }
         try #require(textView.superview === outgoing)
-        fixture.root.view.addSubview(incoming)
+        root.view.addSubview(incoming)
         try #require(textView.superview === incoming)
 
         outgoing.configure {
@@ -58,7 +60,7 @@ struct FileSwitchingTests {
         incoming.layoutIfNeeded()
 
         #expect(textView.superview === incoming)
-        #expect(textView.window === fixture.window)
+        #expect(textView.window === window)
         #expect(textView.frame == incoming.bounds)
         #expect(!textView.isHidden)
         #expect(textView.inputAccessoryView === accessory)
@@ -76,26 +78,28 @@ struct FileSwitchingTests {
     @Test(arguments: [false, true])
     func aReturningStaleHostCannotOrphanTheVisibleHost(dismantled: Bool) throws {
         let editor = MarkdownEditor(text: "# Still visible")
-        let fixture = try SourceHostWindow()
-        defer { fixture.close() }
+        let window = try TestWindow()
+        let root = UIViewController()
+        window.show(root)
+        defer { window.close() }
         let stale = TextViewHost(editor: editor)
         let visible = TextViewHost(editor: editor)
         let accessory = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 72))
-        stale.frame = fixture.root.view.bounds
-        visible.frame = fixture.root.view.bounds
+        stale.frame = root.view.bounds
+        visible.frame = root.view.bounds
         stale.configure { $0.isHidden = true }
         visible.configure {
             $0.isHidden = false
             $0.inputAccessoryView = accessory
         }
-        fixture.root.view.addSubview(stale)
-        fixture.root.view.addSubview(visible)
+        root.view.addSubview(stale)
+        root.view.addSubview(visible)
         let textView = editor.textView
         textView.selectedRange = NSRange(location: 3, length: 0)
         try #require(textView.superview === visible)
 
         stale.removeFromSuperview()
-        fixture.root.view.addSubview(stale)
+        root.view.addSubview(stale)
         #expect(textView.superview === visible)
         if dismantled {
             stale.dismantle()
@@ -105,7 +109,7 @@ struct FileSwitchingTests {
 
         #expect(editor.host === visible)
         #expect(textView.superview === visible)
-        #expect(textView.window === fixture.window)
+        #expect(textView.window === window)
         #expect(!textView.isHidden)
         #expect(textView.inputAccessoryView === accessory)
         #expect(textView.selectedRange == NSRange(location: 3, length: 0))
@@ -121,14 +125,16 @@ struct FileSwitchingTests {
         dismantled: Bool
     ) throws {
         let editor = MarkdownEditor(text: "# Still attached")
-        let fixture = try SourceHostWindow()
-        defer { fixture.close() }
+        let window = try TestWindow()
+        let root = UIViewController()
+        window.show(root)
+        defer { window.close() }
         let previous = TextViewHost(editor: editor)
         let owner = TextViewHost(editor: editor)
-        previous.frame = fixture.root.view.bounds
-        owner.frame = fixture.root.view.bounds
-        fixture.root.view.addSubview(previous)
-        fixture.root.view.addSubview(owner)
+        previous.frame = root.view.bounds
+        owner.frame = root.view.bounds
+        root.view.addSubview(previous)
+        root.view.addSubview(owner)
         let textView = editor.textView
         try #require(textView.superview === owner)
         if dismantled {
@@ -138,7 +144,7 @@ struct FileSwitchingTests {
         }
         #expect(editor.host === previous)
         #expect(textView.superview === previous)
-        #expect(textView.window === fixture.window)
+        #expect(textView.window === window)
         #expect(textView.text == "# Still attached")
         #expect(editor.generation == 0)
     }
@@ -146,11 +152,13 @@ struct FileSwitchingTests {
     @Test(arguments: OwnerState.allCases)
     func anInWindowContainerRepairsMissingDetachedAndCurrentOwnership(owner: OwnerState) throws {
         let editor = MarkdownEditor(text: "# Still here")
-        let fixture = try SourceHostWindow()
-        defer { fixture.close() }
+        let window = try TestWindow()
+        let root = UIViewController()
+        window.show(root)
+        defer { window.close() }
         let host = TextViewHost(editor: editor)
-        host.frame = fixture.root.view.bounds
-        fixture.root.view.addSubview(host)
+        host.frame = root.view.bounds
+        root.view.addSubview(host)
         let textView = editor.textView
         let detachedOwner = TextViewHost(editor: editor)
         textView.removeFromSuperview()
@@ -166,7 +174,7 @@ struct FileSwitchingTests {
         #expect(editor.host === host)
         #expect(editor.textView === textView)
         #expect(textView.superview === host)
-        #expect(textView.window === fixture.window)
+        #expect(textView.window === window)
         #expect(textView.text == "# Still here")
         #expect(editor.generation == 0)
     }
@@ -175,17 +183,19 @@ struct FileSwitchingTests {
     func animatedIdentityAndModeChangesKeepTheEditorMounted(splitNavigation: Bool) async throws {
         let editor = MarkdownEditor(text: "# A visible source\nAn editable thought.")
         let state = ReidentifiedSourceState()
-        let fixture = try SourceHostWindow()
-        defer { fixture.close() }
+        let window = try TestWindow()
+        let root = UIViewController()
+        window.show(root)
+        defer { window.close() }
         let host = UIHostingController(
             rootView: ReidentifiedSourceFixture(
                 editor: editor, state: state, splitNavigation: splitNavigation))
-        fixture.root.addChild(host)
-        host.view.frame = fixture.root.view.bounds
+        root.addChild(host)
+        host.view.frame = root.view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        fixture.root.view.addSubview(host.view)
-        host.didMove(toParent: fixture.root)
-        fixture.window.layoutIfNeeded()
+        root.view.addSubview(host.view)
+        host.didMove(toParent: root)
+        window.layoutIfNeeded()
         let textView = editor.textView
         textView.selectedRange = NSRange(location: 3, length: 0)
         let selection = textView.selectedRange
@@ -200,7 +210,7 @@ struct FileSwitchingTests {
                 state.mode = mode
                 host.view.layoutIfNeeded()
                 #expect(editor.textView === textView)
-                #expect(textView.window === fixture.window)
+                #expect(textView.window === window)
                 #expect(textView.isDescendant(of: host.view))
                 #expect(textView.bounds.width > 0)
                 #expect(textView.contentSize.width > 0)
@@ -215,20 +225,18 @@ struct FileSwitchingTests {
             }
         }
         Attachment.record(
-            UIGraphicsImageRenderer(bounds: fixture.window.bounds).image { _ in
-                fixture.window.drawHierarchy(in: fixture.window.bounds, afterScreenUpdates: true)
+            UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }, named: "source-after-animated-rehosting-\(splitNavigation).png", as: .png)
     }
 
     @Test func anOutgoingHostCannotDetachTheRetainedEditorFromItsNewHost() throws {
         let editor = MarkdownEditor(text: "# Still visible\nA retained source.")
         let other = MarkdownEditor(text: "# A different source")
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previous = scene.keyWindow
-        let window = UIWindow(windowScene: scene)
+        let window = try TestWindow()
         let root = UIViewController()
-        window.rootViewController = root
+        window.show(root)
+        defer { window.close() }
         let outgoing = UIHostingController(
             rootView: MarkdownEditorView(editor: editor).environment(\.isPaneVisible, true))
         root.addChild(outgoing)
@@ -236,14 +244,6 @@ struct FileSwitchingTests {
         outgoing.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         root.view.addSubview(outgoing.view)
         outgoing.didMove(toParent: root)
-        window.makeKeyAndVisible()
-        defer {
-            window.endEditing(true)
-            window.isHidden = true
-            window.rootViewController = nil
-            previous?.makeKey()
-        }
-
         window.layoutIfNeeded()
         try #require(editor.textView.isDescendant(of: outgoing.view))
 
@@ -286,14 +286,10 @@ struct FileSwitchingTests {
     @Test func changingFilesMountsTheCorrectRetainedTextViewAndIsolatesUndo() throws {
         let daily = MarkdownEditor(text: "# Today's note\nDaily source")
         let note = MarkdownEditor(text: "# Another gist\nIts raw source")
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
+        let window = try TestWindow()
         let host = UIHostingController(rootView: MarkdownEditorView(editor: daily))
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        host.view.layoutIfNeeded()
+        window.show(host)
+        defer { window.close() }
         let dailyView = daily.textView
         let noteView = note.textView
         dailyView.becomeFirstResponder()
@@ -335,29 +331,6 @@ struct FileSwitchingTests {
         host.view.layoutIfNeeded()
         dailyView.undoManager?.undo()
         #expect(dailyView.text == "# Today's note\nDaily source")
-    }
-}
-
-private final class SourceHostWindow {
-    let window: UIWindow
-    let root = UIViewController()
-    private weak var previous: UIWindow?
-
-    init() throws {
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        previous = scene.keyWindow
-        window = UIWindow(windowScene: scene)
-        window.rootViewController = root
-        window.makeKeyAndVisible()
-        root.view.layoutIfNeeded()
-    }
-
-    func close() {
-        window.endEditing(true)
-        window.isHidden = true
-        window.rootViewController = nil
-        previous?.makeKey()
     }
 }
 

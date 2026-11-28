@@ -13,7 +13,7 @@ struct SourceKeyboardHostTests {
             source: "# A heading\n\nA **bold** word.\n\n```swift\nlet note = 1\n\nA later paragraph.\n",
             size: "large"
         )
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         let session = fixture.session
         session.requestFocusAtEnd()
         await fixture.layOutUnderKeyboard()
@@ -48,7 +48,7 @@ struct SourceKeyboardHostTests {
     func finalLineTyping(size: String) async throws {
         let source = Self.source
         let fixture = try await SourceKeyboardFixture(source: source, size: size)
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         fixture.session.requestFocusAtEnd()
         await fixture.layOutUnderKeyboard()
         try fixture.expectKeyboardViewport()
@@ -69,7 +69,7 @@ struct SourceKeyboardHostTests {
     @Test("The bar follows the source, so it minimizes and draws its edge as the source scrolls")
     func barFollowsTheSource() async throws {
         let fixture = try await SourceKeyboardFixture(source: Self.source, size: "large")
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         var responder: UIResponder? = fixture.editor
         while let current = responder, !(current is UINavigationController) {
             responder = current.next
@@ -81,7 +81,7 @@ struct SourceKeyboardHostTests {
     @Test("Native end scrolling reveals the last line above the formatting capsule")
     func lastLineScrollReachability() async throws {
         let fixture = try await SourceKeyboardFixture(source: Self.source, size: "large")
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         fixture.editor.selectedRange = NSRange(location: 0, length: 0)
         try #require(fixture.editor.becomeFirstResponder())
         await fixture.layOutUnderKeyboard()
@@ -125,7 +125,7 @@ struct SourceKeyboardHostTests {
     @Test("Highlighting never pulls a deliberate keyboard-up scroll back to the caret")
     func deliberateScrollAwaySurvivesHighlighting() async throws {
         let fixture = try await SourceKeyboardFixture(source: Self.source, size: "large")
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         fixture.session.requestFocusAtEnd()
         await fixture.layOutUnderKeyboard()
         try fixture.expectVisibleCaret()
@@ -165,7 +165,7 @@ struct SourceKeyboardHostTests {
     @Test(arguments: [false, true])
     func compositionAndWritingToolsKeepTheirOwnScrolling(writingTools: Bool) async throws {
         let fixture = try await SourceKeyboardFixture(source: Self.source, size: "large")
-        defer { fixture.close() }
+        defer { fixture.window.close() }
         fixture.session.requestFocusAtEnd()
         await fixture.layOutUnderKeyboard()
         if writingTools {
@@ -209,19 +209,14 @@ struct SourceKeyboardHostTests {
 
 private final class SourceKeyboardFixture {
     let session: MarkdownEditor
-    let window: UIWindow
+    let window: TestWindow
     private let host: UIViewController
-    private weak var previousKeyWindow: UIWindow?
     var editor: UITextView { session.textView }
 
     init(source: String, size: String) async throws {
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        )
-        previousKeyWindow = scene.keyWindow
         let session = MarkdownEditor(text: source)
         self.session = session
-        let window = UIWindow(windowScene: scene)
+        let window = try TestWindow()
         self.window = window
         let controller = SourceKeyboardHostingController(rootView:
             NavigationStack {
@@ -243,19 +238,11 @@ private final class SourceKeyboardFixture {
             size == "large" ? .large : .accessibilityExtraExtraExtraLarge
         host = controller
         window.overrideUserInterfaceStyle = .light
-        window.rootViewController = controller
         await completion { done in
             controller.didAppear = done
-            window.makeKeyAndVisible()
+            window.show(controller)
         }
         controller.view.layoutIfNeeded()
-    }
-
-    func close() {
-        editor.resignFirstResponder()
-        window.isHidden = true
-        window.rootViewController = nil
-        previousKeyWindow?.makeKey()
     }
 
     /// Lays out the page once the keyboard is up over it. The first keyboard in a fresh window can
@@ -287,17 +274,12 @@ private final class SourceKeyboardFixture {
 
     func expectUnobscured(_ rect: CGRect) throws {
         let accessory = try #require(editor.inputAccessoryView)
-        let navigationBar = try #require(findNavigationBar(in: host.view))
+        let navigationBar = try #require(host.view.descendants(of: UINavigationBar.self).first)
         let top = navigationBar.convert(navigationBar.bounds, to: window).maxY
         let bottom = accessory.convert(accessory.bounds, to: window).minY
         #expect(rect.height > 0 && rect.minY.isFinite && rect.maxY.isFinite)
         #expect(rect.minY >= top - 1, "The actual glyph/caret rectangle must clear navigation.")
         #expect(rect.maxY <= bottom + 1, "The actual glyph/caret rectangle must clear the capsule.")
-    }
-
-    private func findNavigationBar(in view: UIView) -> UINavigationBar? {
-        if let bar = view as? UINavigationBar { return bar }
-        return view.subviews.lazy.compactMap { self.findNavigationBar(in: $0) }.first
     }
 }
 

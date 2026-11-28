@@ -226,16 +226,3 @@ final class LibraryUITests: XCTestCase {
         XCTAssertFalse(design.exists)
     }
 }
-
-extension XCUIElement {
-    /// Scrolls the Library until this element sits clear of the bottom search bar.
-    func scrollIntoView(in app: XCUIApplication) {
-        let list = app.element("library-list")
-        for _ in 0..<8 where !(isTappable && frame.maxY < list.frame.maxY - 100) { list.swipeUp() }
-    }
-
-    /// A section header's count, without its Expanded or Collapsed state.
-    var countValue: String? {
-        (value as? String)?.components(separatedBy: ", ").first
-    }
-}
