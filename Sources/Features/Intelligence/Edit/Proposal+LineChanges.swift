@@ -111,7 +111,7 @@ extension Proposal.Change {
     }
 
     private static func isListItem(_ line: String) -> Bool {
-        MarkdownDocument(line).isListItem(at: 0)
+        MarkdownDocument(line).listItem(at: 0) != nil
     }
 
     /// Whether the note separates any two list items with a blank line.

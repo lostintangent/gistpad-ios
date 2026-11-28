@@ -11,12 +11,6 @@ extension MarkdownDocument {
         indenting(selection, outdent: true, keeping: kept ?? selection)
     }
 
-    /// Whether `location`'s line is an unquoted list item. The end of the note counts as the last line.
-    public func isListItem(at location: Int) -> Bool {
-        guard location >= 0, location <= source.length else { return false }
-        return listItem(at: min(location, max(0, source.length - 1))) != nil
-    }
-
     /// Starts the item after `selection`'s, splitting its line there, with `text` after the new
     /// item's marker. The new item takes the next number, and an open box when this one has a box,
     /// and the numbered siblings below renumber. Nil outside an unquoted list item in prose, before

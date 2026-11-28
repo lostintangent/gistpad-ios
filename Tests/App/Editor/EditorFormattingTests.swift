@@ -182,6 +182,11 @@ struct EditorFormattingTests {
         let after = editor.document.text
         #expect(!editor.indentSwipedLine(at: try point(at: "plain"), outdent: false))
         #expect(editor.document.text == after)
+        editor.reload("- item\n")
+        editor.textView.layoutIfNeeded()
+        let end = editor.textView.caretRect(for: editor.textView.endOfDocument)
+        #expect(!editor.indentSwipedLine(at: CGPoint(x: end.midX, y: end.midY), outdent: false))
+        #expect(editor.document.text == "- item\n")
         let swipe = try #require(
             editor.textView.gestureRecognizers?.compactMap { $0 as? UISwipeGestureRecognizer }.first)
         #expect(

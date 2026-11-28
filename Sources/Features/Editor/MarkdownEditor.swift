@@ -228,7 +228,7 @@
                 let position = textView.closestPosition(to: point)
             else { return false }
             let offset = textView.offset(from: textView.beginningOfDocument, to: position)
-            guard document.isListItem(at: offset) else { return false }
+            guard document.listItem(at: offset) != nil else { return false }
             let line = NSRange(location: offset, length: 0)
             let kept = textView.selectedRange
             let edit =

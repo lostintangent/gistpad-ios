@@ -49,7 +49,7 @@ extension MarkdownDocument {
         public let number: Int?
         public let box: NSRange?
         public let isChecked: Bool
-        public let isQuoted: Bool
+        let isQuoted: Bool
         let indent: String
         let bullet: String?
         let digits: NSRange?
