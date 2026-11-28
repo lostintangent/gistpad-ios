@@ -50,7 +50,7 @@ extension GistPadModel {
         {
             return .localCopy(draft)
         }
-        guard case .gist(let gistID, let filename, _) = request(forRow: rowID),
+        guard case .gist(let gistID, let filename) = request(forRow: rowID),
             let gist = gistCache?.owned.first(where: { $0.id == gistID })
         else { return nil }
         if gist.isDailyNote, let filename { return .file(gistID: gist.id, filename: filename) }
@@ -327,8 +327,8 @@ extension GistPadModel {
     ) {
         func gone(_ request: Opening.Request) -> Bool {
             switch request {
-            case .gist(let id, let name, _): id == gistID && (filename == nil || name == filename)
-            case .draft(let id, _): drafts.contains(id)
+            case .gist(let id, let name): id == gistID && (filename == nil || name == filename)
+            case .draft(let id): drafts.contains(id)
             case .today, .new: false
             }
         }

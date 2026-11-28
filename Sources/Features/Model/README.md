@@ -20,7 +20,7 @@ GistPadModel
   activeEditor: GistFileEditor?   the file in the detail column, once nothing is opening
 
 GistFile                          a file as it is on this iPhone
-  gist  filename  draft?  published?  text  nextDraft
+  gist?  filename  draft?  isNew  nextDraft
 
 GistFileEditor                    a file you've opened
   file: GistFile  editor: MarkdownEditor  mode  status
@@ -46,10 +46,10 @@ CommentsModel                     a gist's conversation
 
 | File | What it does |
 |---|---|
-| `Accounts.swift` | `start`, `signIn` and `reconnect`, and images for the account. Signing in as someone else saves your open files and signs you out first. |
+| `Accounts.swift` | `start` and `signIn`, and images for the account. Signing in again publishes the open file's unpublished edits, and signing in as someone else saves your open files and signs you out first. |
 | `Comments.swift` | `comments(for:)`, a gist's `CommentsModel` as the signed-in account, with one in-memory draft. Editing a comment borrows the composer and gives back the unsent draft, and posting an edit is a post. A failed load sets `refreshFailure`. A failed post or delete sets `failure` with its request and keeps the draft, and `retry()` sends it again. |
 | `Opening.swift` | `open(rowID:)` and `open(_:)`, the file in the detail column, and the last opened file. |
-| `Saving.swift` | Each keystroke saved on this iPhone, and `apply` for edits from outside the editor. |
+| `Saving.swift` | Each keystroke saved on this iPhone, and `append` for text added from outside the editor. |
 | `Publishing.swift` | Autosave, `publish`, `returnToApp` and `leaveApp`. |
 | `Refreshing.swift` | `refresh`, for the list and for the open file. |
 | `Conflicts.swift` | `resolveConflict`. |
@@ -61,7 +61,7 @@ CommentsModel                     a gist's conversation
 Publishing and Today keep [docs/sync.md](../../../docs/sync.md)'s rules. Beyond
 them, a create that was cut off is found by its description and the sent bytes,
 so a gist is never created twice, and autosave runs only in the foreground. A
-failed publish keeps its `Failure` until you type, publish again or reconnect,
+failed publish keeps its `Failure` until you type, publish again or sign in again,
 and the next moment retries it only when it offers `.tryAgain`. GitHub has no
 conditional write, so the fresh read before a publish narrows a race with the
 web but can't close it.

@@ -341,7 +341,7 @@ struct RootViewTests {
         await host.settle()
         try #require(host.editor(text: "Previous source") != nil)
         fixture.fail("GET /gists/b")
-        await host.model.open(.gist(id: "b", filename: "Other.md", rowID: "result-b"))
+        await host.model.open(.gist(id: "b", filename: "Other.md"))
         await host.settle()
         #expect(host.titles.contains("Requested"))
         #expect(host.editor(text: "Previous source") == nil)

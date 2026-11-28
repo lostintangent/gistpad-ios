@@ -7,8 +7,8 @@ import Store
 /// A file on its way to the detail column, and why it couldn't open if it failed.
 public struct Opening: Equatable {
     public enum Request: Codable, Equatable {
-        case gist(id: String, filename: String? = nil, rowID: String? = nil)
-        case draft(id: UUID, rowID: String? = nil)
+        case gist(id: String, filename: String? = nil)
+        case draft(id: UUID)
         case today(DailyNote.Day = DailyNote.Day())
         case new
 
@@ -58,8 +58,8 @@ extension GistPadModel {
 
     func cachedFile(rowID: String) -> GistFile? {
         switch request(forRow: rowID) {
-        case .draft(let id, _): drafts.first { $0.id == id }.map(localFile)
-        case .gist(let id, let filename, _): cachedFile(gistID: id, filename: filename)
+        case .draft(let id): drafts.first { $0.id == id }.map(localFile)
+        case .gist(let id, let filename): cachedFile(gistID: id, filename: filename)
         case .today, .new: nil
         }
     }
@@ -97,28 +97,27 @@ extension GistPadModel {
     func request(forRow id: String) -> Opening.Request {
         if let draft = draft(forRow: id) {
             // A file that never reached GitHub only exists on this iPhone.
-            guard let gistID = draft.gistID, draft.base != nil else { return .draft(id: draft.id, rowID: id) }
-            return .gist(id: gistID, filename: draft.filename, rowID: id)
+            guard let gistID = draft.gistID, draft.base != nil else { return .draft(id: draft.id) }
+            return .gist(id: gistID, filename: draft.filename)
         }
         if let row = state.gists.first(where: { $0.id == id }), let gistID = row.gistID,
             let filename = row.filename
         {
-            return .gist(id: gistID, filename: filename, rowID: id)
+            return .gist(id: gistID, filename: filename)
         }
-        return .gist(id: id, rowID: id)
+        return .gist(id: id)
     }
 
     private func placeholder(for request: Opening.Request) -> Opening {
-        let (rowID, gistID, filename, name): (String, String?, String?, String?) =
+        let (id, gistID, filename, name): (String, String?, String?, String?) =
             switch request {
-            case .gist(let id, let filename, let rowID): (rowID ?? id, id, filename, nil)
-            case .draft(let id, let rowID):
-                (rowID ?? id.uuidString, nil, nil, drafts.first { $0.id == id }?.newGistName)
+            case .gist(let id, let filename): (id, id, filename, nil)
+            case .draft(let id): (id.uuidString, nil, nil, drafts.first { $0.id == id }?.newGistName)
             case .today(let target):
                 ("today/\(target.filename)", nil, target.filename, String(localized: "Today"))
             case .new: ("new", nil, nil, String(localized: "Untitled"))
             }
-        let row = state.gists.first { $0.id == rowID }
+        let row = row(id: id, gistID: gistID, filename: filename)
         let gist = gistCache?.gists.first { $0.id == gistID ?? row.map { $0.gistID ?? $0.id } }
         let isToday = if case .today = request { true } else { false }
         let isDailyNote = isToday || row?.isDailyNote == true || gist?.isDailyNote == true
@@ -132,7 +131,7 @@ extension GistPadModel {
             isPinned: row?.isPinned ?? false, isStarred: row?.isStarred ?? false,
             isArchived: row?.isArchived ?? false, isDailyNote: isDailyNote,
             commentCount: isDailyNote ? nil : row?.commentCount ?? gist?.commentCount)
-        return Opening(request: request, rowID: rowID, details: details)
+        return Opening(request: request, rowID: row?.id ?? id, details: details)
     }
 
     func present(_ file: GistFile, as request: Opening.Request? = nil) {
@@ -153,11 +152,15 @@ extension GistPadModel {
 
     /// The library row a file sits under, which may be its gist's row rather than its own.
     func rowID(for file: GistFile) -> String {
+        row(id: file.id.uuidString, gistID: file.gistID, filename: file.filename)?.id ?? file.rowID
+    }
+
+    /// The row with `id`, or else the row of `gistID`'s `filename`: its day, or the gist itself.
+    private func row(id: String, gistID: String?, filename: String?) -> GistItem? {
         state.gists.first {
-            $0.id == file.id.uuidString
-                || ($0.gistID != nil && $0.gistID == file.gistID
-                    && ($0.filename == nil || $0.filename == file.filename))
-        }?.id ?? file.rowID
+            $0.id == id
+                || ($0.gistID != nil && $0.gistID == gistID && ($0.filename == nil || $0.filename == filename))
+        }
     }
 
     /// Opens a file in the detail column. A newer open supersedes this one, but keeps any file this
@@ -199,7 +202,7 @@ extension GistPadModel {
         for request: Opening.Request, account: GistPadAccount
     ) async throws -> GistFile {
         switch request {
-        case .gist(let id, let filename, _):
+        case .gist(let id, let filename):
             if let cached = cachedFile(gistID: id, filename: filename) { return cached }
             let gist = try await gist(id: id, accountID: account.id)
             let filenames = gist.markdownFilenames
@@ -224,7 +227,7 @@ extension GistPadModel {
                 return GistFile(draft: draft, gist: gist)
             }
             return published
-        case .draft(let id, _):
+        case .draft(let id):
             if !drafts.contains(where: { $0.id == id }) {
                 try await reloadLocalState(accountID: account.id)
             }
@@ -282,7 +285,7 @@ extension GistPadModel {
     func restoreLastOpened() async {
         guard presented == nil, state.selectedID == nil, opening == nil, let account, let saved = lastOpened(accountID: account.id)
         else { return }
-        if case .draft(let id, _) = saved, !drafts.contains(where: { $0.id == id }) { return }
+        if case .draft(let id) = saved, !drafts.contains(where: { $0.id == id }) { return }
         await open(saved)
     }
 

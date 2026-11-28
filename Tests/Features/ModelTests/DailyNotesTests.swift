@@ -107,8 +107,7 @@ struct DailyNotesTests {
         // GitHub lists gists without their text, so an earlier day's tasks show once it's opened.
         let past = "d/2026-01-02.md"
         try await phone.open(row: past)
-        #expect(phone.model.gistID(forRow: past) == "d")
-        #expect(phone.model.gistID(forRow: "d/2026-01-03.md") == nil)
+        #expect(phone.row(past)?.gistID == "d")
         let index = try #require(phone.model.state.gists.firstIndex { $0.id == past })
         #expect(phone.model.state.gists[index].isOverdue)
         // A row drawn before midnight is stale until the calendar changes.

@@ -113,11 +113,6 @@ public final class GistPadModel {
         return try await write()
     }
 
-    public func gistID(forRow rowID: String) -> String? {
-        if gistCache?.gists.contains(where: { $0.id == rowID }) == true { return rowID }
-        return state.gists.first { $0.id == rowID && $0.isDailyNote }?.gistID
-    }
-
     func updateRow(for draft: GistFileDraft) {
         let gist = gistCache?.gists.first { $0.id == draft.gistID }
         let isDaily = gist?.isDailyNote == true
@@ -196,7 +191,7 @@ public final class GistPadModel {
 
     /// A file's header and actions, read from its gist, the account's preferences and the drafts on
     /// this iPhone, so it's always current.
-    public func details(for file: GistFile) -> GistDetails {
+    func details(for file: GistFile) -> GistDetails {
         let title =
             file.gist?.displayName
             ?? file.draft?.newGistName

@@ -17,7 +17,7 @@ public final class GistFileEditor {
     /// Typing waits while a change you didn't type goes into the note.
     var isLocked = false
     /// Why this note last couldn't read GitHub, kept only when signing in again is the fix.
-    public internal(set) var refreshFailure: Failure?
+    var refreshFailure: Failure?
     public var mode: FileMode = .preview
     @ObservationIgnored let model: GistPadModel
     @ObservationIgnored var persistence: Task<Bool, Never>?

@@ -28,42 +28,39 @@ extension LibraryActions {
                 }
             }
         }
+        let row = { (id: String) in model.state.gists.first { $0.id == id } }
         // An alert names the row as the Library shows it.
-        let rowName = { (rowID: String) in
-            model.state.gists.first { $0.id == rowID }?
-                .displayTitle(now: .now, locale: .current, calendar: .current) ?? ""
+        let name = { (row: GistItem?) in
+            row?.displayTitle(now: .now, locale: .current, calendar: .current) ?? ""
         }
         actions.togglePin = { rowID in
-            let name = rowName(rowID)
-            guard let account = model.account, let id = model.gistID(forRow: rowID) else {
+            let item = row(rowID)
+            guard let item, let id = item.gistID else {
                 model.failure = Failure(
                     String(localized: "You can pin this gist after it publishes."),
-                    title: String(localized: "Couldn’t Pin “\(name)”"))
+                    title: String(localized: "Couldn’t Pin “\(name(item))”"))
                 return
             }
-            let pinned = !account.preferences.pinnedGists.contains(id)
-            let title = pinned
-                ? String(localized: "Couldn’t Pin “\(name)”")
-                : String(localized: "Couldn’t Unpin “\(name)”")
+            let title = item.isPinned
+                ? String(localized: "Couldn’t Unpin “\(name(item))”")
+                : String(localized: "Couldn’t Pin “\(name(item))”")
             model.run(titled: title) {
-                try await model.updatePreferences([.setPinned(gistID: id, pinned: pinned)])
+                try await model.updatePreferences([.setPinned(gistID: id, pinned: !item.isPinned)])
             }
         }
         actions.toggleArchive = { rowID in
-            let name = rowName(rowID)
-            guard let id = model.gistID(forRow: rowID),
-                let gist = model.gistCache?.gists.first(where: { $0.id == id })
-            else {
+            let item = row(rowID)
+            guard let item, let id = item.gistID else {
                 model.failure = Failure(
                     String(localized: "You can archive this gist after it publishes."),
-                    title: String(localized: "Couldn’t Archive “\(name)”"))
+                    title: String(localized: "Couldn’t Archive “\(name(item))”"))
                 return
             }
-            model.setArchived(!gist.isArchived, gistID: id, name: name, undoManager: undoManager)
+            model.setArchived(!item.isArchived, gistID: id, name: name(item), undoManager: undoManager)
         }
         actions.delete = { rowID in
             guard let deletion = model.deletion(forRow: rowID) else { return }
-            model.run(titled: String(localized: "Couldn’t Delete “\(rowName(rowID))”")) {
+            model.run(titled: String(localized: "Couldn’t Delete “\(name(row(rowID)))”")) {
                 try await model.delete(deletion)
             }
         }

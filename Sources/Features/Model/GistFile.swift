@@ -8,16 +8,16 @@ public struct GistFile: Equatable, Sendable, Identifiable {
     /// It's fixed when the file opens, so a rename or a new gist's first publish keeps the editor.
     public let id: UUID
     public let accountID: UUID
-    public var gist: Gist? { didSet { settle() } }
+    public internal(set) var gist: Gist? { didSet { settle() } }
     public internal(set) var filename: String
     /// Your draft: stored from your first keystroke until GitHub has the text, or a new gist or day
     /// that's only started.
     public private(set) var draft: GistFileDraft?
     /// GitHub's text, for a file you haven't typed in.
-    public private(set) var published: GitHubVersion?
-    public var isDeletedOnGitHub: Bool
+    private var published: GitHubVersion?
+    public let isDeletedOnGitHub: Bool
 
-    public var text: String { draft?.text ?? published?.text ?? "" }
+    var text: String { draft?.text ?? published?.text ?? "" }
     public var gistID: String? { gist?.id ?? draft?.gistID }
     /// A new gist, a new day or an empty file, which opens for writing.
     public var isNew: Bool { (draft?.base ?? published) == nil || text.isEmpty }
