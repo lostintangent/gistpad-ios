@@ -19,7 +19,7 @@ extension GistFileEditor {
                 catch DraftError.changed { throw ChangeError.staleReview }
             }
             try await model.reloadLocalState(accountID: resolved.accountID)
-            return resolved
+            file.update(resolved)
         }
         if publishes { await publish() }
     }

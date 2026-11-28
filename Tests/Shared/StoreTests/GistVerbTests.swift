@@ -12,7 +12,8 @@ import Testing
         let one = try await sync.type("local", in: sync.open(gist, "One.md"))
 
         let renamed = try await sync.store.rename(one, filename: "New.md")
-        #expect(renamed == one.renamed("New.md"))
+        #expect(renamed.filename == "New.md")
+        #expect(renamed.text == one.text)
         #expect(try await sync.store.current(GistFileDraft(
             accountID: account, gist: gist, filename: "New.md", text: "remote"))?.id == one.id)
     }

@@ -2,41 +2,35 @@ import Foundation
 
 /// A day's file in the daily notes gist, as the phone knows it: your draft once you've started the day
 /// here, otherwise GitHub's cached copy.
-public struct DailyNote: Codable, Equatable, Sendable {
+public struct DailyNote: Equatable, Sendable {
     public let day: DailyNote.Day
-    /// The daily notes gist, once the phone knows it.
-    public let gistID: String?
-    /// Your draft of the day, once you've opened it on the phone.
-    public let draftID: UUID?
-    /// The day's Markdown, or nil when the phone has neither a draft nor a cached copy.
-    public let text: String?
+    /// The day's tasks, or nil when the phone has neither a draft nor a cached copy.
+    public let progress: TaskProgress?
 
     public var date: Date? {
         Self.date(filename: day.filename, timeZone: TimeZone(identifier: day.timeZoneIdentifier) ?? .current)
     }
 
-    public var progress: TaskProgress? { text.map(TaskProgress.init(markdown:)) }
-
-    public init(
-        day: DailyNote.Day = DailyNote.Day(), gistID: String? = nil, draftID: UUID? = nil,
-        text: String? = nil
-    ) {
+    public init(day: DailyNote.Day = DailyNote.Day(), progress: TaskProgress? = nil) {
         self.day = day
-        self.gistID = gistID
-        self.draftID = draftID
-        self.text = text
+        self.progress = progress
     }
 
     /// What the library cache and your drafts say about `day`.
     public init(day: DailyNote.Day = DailyNote.Day(), cache: GistCache?, drafts: [GistFileDraft]) {
         let gist = cache?.owned.first(where: \.isDailyNote)
-        let draft = drafts.first {
-            $0.filename == day.filename && ($0.gistID == nil
-                ? $0.newGistName == DailyNote.gistDescription : $0.gistID == gist?.id)
+        let text = Self.draft(for: day, cache: cache, drafts: drafts)?.text
+            ?? gist.flatMap { cache?.version(of: day.filename, gistID: $0.id) }?.text
+        self.init(day: day, progress: text.map(TaskProgress.init(markdown:)))
+    }
+
+    /// Your draft of `day`, once you've started it on this iPhone.
+    public static func draft(for day: DailyNote.Day, cache: GistCache?, drafts: [GistFileDraft]) -> GistFileDraft? {
+        let gistID = cache?.owned.first(where: \.isDailyNote)?.id
+        return drafts.first {
+            $0.filename == day.filename
+                && ($0.gistID == nil ? $0.newGistName == gistDescription : $0.gistID == gistID)
         }
-        self.init(
-            day: day, gistID: gist?.id, draftID: draft?.id,
-            text: draft?.text ?? gist.flatMap { cache?.version(of: day.filename, gistID: $0.id) }?.text)
     }
 }
 

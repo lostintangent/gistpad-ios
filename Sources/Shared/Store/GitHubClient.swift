@@ -34,7 +34,7 @@ public actor GitHubClient {
     }
 
     /// The one real network session, shared by GitHub, Supabase and image uploads.
-    public nonisolated static func makeSession() -> URLSession {
+    nonisolated static func makeSession() -> URLSession {
         #if DEBUG
             // Tests answer from a FixtureServer, so one that reaches for the real network stops here.
             precondition(

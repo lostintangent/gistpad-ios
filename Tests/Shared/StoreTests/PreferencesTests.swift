@@ -10,7 +10,8 @@ struct PreferencesTests {
         let empty = GistPadPreferences(metadata: [:])
         #expect(empty.booleanValue(.isAutoSaveEnabled))
         #expect(empty.booleanValue(.isSpellcheckEnabled))
-        #expect(!empty.booleanValue(.showFrontmatter, default: false))
+        #expect(!empty.booleanValue(.showFrontmatter))
+        #expect(empty.booleanValue(.showInlineComments))
         #expect(empty.accentColor == nil)
         #expect(empty.pinnedGists.isEmpty)
 

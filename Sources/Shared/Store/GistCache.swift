@@ -20,7 +20,7 @@ public struct GistCache: Codable, Equatable, Sendable {
     public private(set) var owned: [Gist] = []
     public private(set) var starred: [Gist] = []
     /// Each file's last text from GitHub, by `gistID/filename`.
-    public private(set) var texts: [String: GitHubVersion] = [:]
+    private var texts: [String: GitHubVersion] = [:]
 
     /// A cache of GitHub's lists, with the text of any file they include.
     public init(accountID: UUID, owned: [Gist] = [], starred: [Gist] = []) {

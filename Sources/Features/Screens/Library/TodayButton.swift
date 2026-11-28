@@ -8,10 +8,10 @@ struct TodayButton: View {
 
     var body: some View {
         // The toggle's native fill shows that today has a page.
-        Toggle(isOn: Binding(get: { summary.text != nil }, set: { _ in action() })) {
+        Toggle(isOn: Binding(get: { summary.progress != nil }, set: { _ in action() })) {
             ToolbarBadgeLabel(
                 title: String(localized: "Today", bundle: .module), systemImage: "calendar",
-                count: summary.progress?.remaining, isFilled: summary.text != nil)
+                count: summary.progress?.remaining, isFilled: summary.progress != nil)
         }
         .toggleStyle(.button)
         .tint(.primary)

@@ -56,7 +56,7 @@ final class CommentsState {
     }
 
     private var showsInlineComments: Bool {
-        app.account?.preferences.booleanValue(.showInlineComments, default: true) ?? true
+        app.account?.preferences.booleanValue(.showInlineComments) ?? true
     }
 
     static func supports(_ file: GistFile) -> Bool {

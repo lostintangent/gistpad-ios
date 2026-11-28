@@ -34,7 +34,7 @@ public final class GistFileEditor {
         self.model = model
         editor = MarkdownEditor(
             text: file.text,
-            showsFrontMatter: model.account?.preferences.booleanValue(.showFrontmatter, default: false) ?? false)
+            showsFrontMatter: model.account?.preferences.booleanValue(.showFrontmatter) ?? false)
         if file.isNew { mode = .edit }
         updateEditable()
         applyWritingPreferences()
@@ -81,7 +81,7 @@ public final class GistFileEditor {
         if let stored = try await model.current(file.nextDraft) {
             file.update(stored)
         } else if let filename {
-            file.rename(filename)
+            file.filename = filename
         }
         if let gist { file.gist = gist }
         updateEditable()
@@ -97,7 +97,7 @@ public final class GistFileEditor {
         editor.isSpellCheckingEnabled =
             model.account?.preferences.booleanValue(.isSpellcheckEnabled) ?? true
         editor.setShowsFrontMatter(
-            model.account?.preferences.booleanValue(.showFrontmatter, default: false) ?? false)
+            model.account?.preferences.booleanValue(.showFrontmatter) ?? false)
     }
 
     /// Takes a publish's or read's result once your typing has saved. A keystroke during it may have

@@ -132,7 +132,7 @@ extension GistFileEditor {
             } else if let content = latest.content, !sourceEqual(content, read.text) {
                 // Every text change bumps the generation, so this is refused if you typed after the fetch.
                 try await commitMutation(editor.document.edit(replacing: editor.document.range, with: content)) {
-                    read.adopting(GitHubVersion(text: content, revision: latest.gist.revision))
+                    file.update(content, in: latest.gist)
                 }
             }
             refreshFailure = nil

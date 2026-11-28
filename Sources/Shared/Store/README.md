@@ -23,7 +23,7 @@ with whatever the phone writes.
 | `GistPadAccount` | Who's signed in: `github` and `preferences`. |
 | `GistPadPreferences`, `Tag` | Tags, pins, accent and autosave, from the account's Supabase metadata. |
 | `Failure` | Something you asked for that didn't happen: one true sentence and the one fix that may work. |
-| `DailyNote` | One day's file in the `📆 Daily notes` gist, as the widget and Today button read it. |
+| `DailyNote` | One day's file in the `📆 Daily notes` gist, as the Today button reads it. |
 
 ## Account
 
@@ -106,8 +106,9 @@ refresh rebuilds it.
 ## Daily notes
 
 `DailyNote.Day` pins the date and time zone when an action starts.
-`DailyNote(cache:drafts:)` reads a day from the cache and drafts for the widget,
-and `TaskProgress` counts tasks with the web's markers.
+`DailyNote(cache:drafts:)` reads a day's tasks from the cache and drafts for the
+Today button, `DailyNote.draft(for:cache:drafts:)` finds a day you've started on
+this iPhone, and `TaskProgress` counts tasks with the web's markers.
 
 `Date.dayRelative(to:locale:calendar:)` dates a change the way Notes lists it,
 against a reference day such as the library's today or a widget entry's date:

@@ -232,8 +232,7 @@ extension GistPadModel {
             return localFile(draft)
         case .today(let target):
             let daily = gistCache?.owned.first(where: \.isDailyNote)
-            let day = DailyNote(day: target, cache: gistCache, drafts: drafts)
-            if let draft = drafts.first(where: { $0.id == day.draftID }) {
+            if let draft = DailyNote.draft(for: target, cache: gistCache, drafts: drafts) {
                 return GistFile(draft: draft, gist: daily)
             }
             if let daily, let cached = cachedFile(gistID: daily.id, filename: target.filename) {

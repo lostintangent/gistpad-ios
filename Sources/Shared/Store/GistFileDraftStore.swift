@@ -39,21 +39,6 @@ public struct GistFileDraft: Equatable, Sendable, Identifiable {
             || gistID == nil && sent == nil && (newGistName ?? "").isEmpty
                 && text.allSatisfy(\.isWhitespace))
     }
-
-    /// GitHub's newer `version`, for a note you haven't typed in.
-    public func adopting(_ version: GitHubVersion) -> GistFileDraft {
-        var adopted = self
-        adopted.text = version.text
-        adopted.base = version
-        return adopted
-    }
-
-    /// The note under the name GitHub now gives its file.
-    public func renamed(_ filename: String) -> GistFileDraft {
-        var renamed = self
-        renamed.filename = filename
-        return renamed
-    }
 }
 
 extension GistFileDraft {

@@ -31,7 +31,6 @@ private func dailyData() throws -> Data {
         }
         #expect(DailyNote(day: day, cache: try cache(true), drafts: []).progress == nil)
         let today = DailyNote(day: day, cache: try cache(false), drafts: [])
-        #expect(today.gistID == "abc123")
         #expect(today.progress?.remaining == 1)
         #expect(today.date == DailyNote.date(filename: day.filename, timeZone: utc))
         #expect(DailyNote(day: day, cache: nil, drafts: []).progress == nil)

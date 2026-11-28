@@ -82,11 +82,11 @@ public struct SettingsSheet<Appearance: View>: View {
                 }
                 if account != nil {
                     Section(String(localized: "Writing", bundle: .module)) {
-                        Toggle(String(localized: "Autosave While Writing", bundle: .module), isOn: preference(.isAutoSaveEnabled, default: true))
+                        Toggle(String(localized: "Autosave While Writing", bundle: .module), isOn: preference(.isAutoSaveEnabled))
                             .accessibilityIdentifier("settings-autosave")
-                        Toggle(String(localized: "Check Spelling", bundle: .module), isOn: preference(.isSpellcheckEnabled, default: true))
+                        Toggle(String(localized: "Check Spelling", bundle: .module), isOn: preference(.isSpellcheckEnabled))
                             .accessibilityIdentifier("settings-spelling")
-                        Toggle(String(localized: "Show Front Matter", bundle: .module), isOn: preference(.showFrontmatter, default: false))
+                        Toggle(String(localized: "Show Front Matter", bundle: .module), isOn: preference(.showFrontmatter))
                             .accessibilityIdentifier("settings-front-matter")
                     }
                     Section(String(localized: "Appearance", bundle: .module)) { appearance() }
@@ -136,11 +136,11 @@ public struct SettingsSheet<Appearance: View>: View {
         }
     }
 
-    private func preference(_ key: BooleanPreference, default fallback: Bool) -> Binding<Bool> {
+    private func preference(_ key: BooleanPreference) -> Binding<Bool> {
         Binding(
             get: {
                 if let pendingPreference, pendingPreference.key == key { return pendingPreference.value }
-                return account?.preferences.booleanValue(key, default: fallback) ?? fallback
+                return account?.preferences.booleanValue(key) ?? key.defaultValue
             },
             set: { value in
                 guard pendingPreference == nil else { return }

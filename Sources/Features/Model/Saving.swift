@@ -75,14 +75,14 @@ extension GistFileEditor {
         let document = editor.document
         guard sourceEqual(draft.text, document.text) else { throw DraftError.changed }
         try await commitMutation(
-            document.edit(replacing: NSRange(location: NSMaxRange(document.range), length: 0), with: text),
-            commit: commit)
+            document.edit(replacing: NSRange(location: NSMaxRange(document.range), length: 0), with: text)
+        ) { file.update(try await commit()) }
     }
 
     /// Commits a change you didn't type, such as GitHub's newer text, then shows it in the editor.
     /// Typing since the edit was made refuses it.
     func commitMutation(
-        _ edit: MarkdownEdit, commit: @MainActor () async throws -> GistFileDraft
+        _ edit: MarkdownEdit, commit: @MainActor () async throws -> Void
     ) async throws {
         guard canEdit else { throw MarkdownEditor.Failure.unsettled }
         guard edit.document == editor.document else { throw DraftError.changed }
@@ -96,7 +96,7 @@ extension GistFileEditor {
         }
         guard await waitForLocalSave() else { throw ChangeError.notSaved }
         guard editor.isSettled, edit.document == editor.document else { throw DraftError.changed }
-        file.update(try await commit())
+        try await commit()
         try editor.apply(edit)
         guard await waitForLocalSave() else { throw ChangeError.notSaved }
     }

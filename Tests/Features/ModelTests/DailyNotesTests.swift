@@ -74,8 +74,7 @@ struct DailyNotesTests {
         let files = try #require(phone.github.gists.first { $0.id == web.id }).files
         #expect(files[day.filename]?.content == (webWroteToday ? "Written on the web" : "Written offline"))
         #expect(files["2020-01-01.md"]?.content == "An old day")
-        #expect(phone.model.state.today.gistID == web.id)
-        #expect(phone.model.state.today.text == "Written offline")
+        #expect(phone.model.state.today.progress != nil)
     }
 
     @Test func `Each day shows its tasks, read from GitHub only when the day changed`() async throws {
@@ -91,7 +90,7 @@ struct DailyNotesTests {
         phone.fixture.fail(read)
         await phone.launch()
         #expect(phone.status == nil)
-        #expect(phone.model.state.today.text == nil)
+        #expect(phone.model.state.today.progress == nil)
 
         phone.goOnline()
         await phone.model.refresh()
@@ -116,6 +115,22 @@ struct DailyNotesTests {
         phone.model.state.gists[index].isOverdue = false
         phone.model.updateCalendar()
         #expect(phone.model.state.gists[index].isOverdue)
+    }
+
+    @Test func `A day the web starts while it's open here shows the web's text, which my typing publishes over`() async throws {
+        let phone = try await Phone {
+            $0.addGist(id: "d", description: DailyNote.gistDescription, files: ["template.md": "# {{date}}\n"])
+        }
+        await phone.launch()
+        let today = try await phone.open(.today())
+        phone.webEdits("d", [today.file.filename: "Written on the web"])
+        await phone.returnToApp()
+        #expect(phone.onScreen == "Written on the web")
+
+        try await phone.type("Written on the web, then here", in: today)
+        await today.publish()
+        #expect(today.status == .published)
+        #expect(phone.onGitHub("d", today.file.filename) == "Written on the web, then here")
     }
 
     @Test func `A day I wrote here keeps one row from typing to publishing`() async throws {

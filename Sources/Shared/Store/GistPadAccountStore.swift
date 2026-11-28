@@ -23,7 +23,7 @@ extension AccountError: LocalizedError {
 }
 
 /// Who's signed in: your GitHub identity and your GistPad preferences.
-public struct GistPadAccount: Codable, Equatable, Sendable, Identifiable {
+public struct GistPadAccount: Equatable, Sendable, Identifiable {
     public let id: UUID
     public let github: GitHubUser
     public let preferences: GistPadPreferences
@@ -90,7 +90,7 @@ private struct Keychain: AuthLocalStorage {
 
 public actor GistPadAccountStore {
     public static let projectURL = URL(string: "https://upnfachynwuwialgybvf.supabase.co")!
-    public static let callbackURL = URL(string: "gistpad://auth-callback")!
+    private static let callbackURL = URL(string: "gistpad://auth-callback")!
     private static let sessionKey = "gistpad-supabase-session"
     private let auth: AuthClient
     private let credentials: any AuthLocalStorage

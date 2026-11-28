@@ -23,7 +23,6 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     public internal(set) var description: String?
     public internal(set) var files: [String: File]
     public internal(set) var updatedAt: Date
-    public internal(set) var createdAt: Date
     public internal(set) var isPublic: Bool
     public internal(set) var owner: GitHubUser?
     public internal(set) var truncated: Bool?
@@ -37,34 +36,25 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, description, files, owner, truncated, history
         case updatedAt = "updated_at"
-        case createdAt = "created_at"
         case isPublic = "public"
         case commentCount = "comments"
     }
 
     public var isDailyNote: Bool { description == DailyNote.gistDescription }
     public var isArchived: Bool { description?.contains(/\s*\[Archived\]$/) ?? false }
-    public var displayDescription: String { description?.replacing(/\s*\[Archived\]$/, with: "") ?? "" }
+    var displayDescription: String { description?.replacing(/\s*\[Archived\]$/, with: "") ?? "" }
     public var markdownFilenames: [String] { files.keys.filter { $0.hasSuffix(".md") }.sorted() }
     public var defaultMarkdownFilename: String? {
-        if let dated = datedFiles {
-            return dated.max { $0.value < $1.value }?.key
-        }
-        return files["README.md"] != nil ? "README.md" : markdownFilenames.first
-    }
-    private var datedFiles: [String: Date]? {
-        let dated = markdownFilenames.filter { $0.lowercased() != "readme.md" }
-        if !dated.isEmpty {
-            for format in FilenameDateFormat.allCases {
-                let values = dated.compactMap { name in
-                    format.date(filename: name).map { (filename: name, date: $0) }
-                }
-                if values.count == dated.count {
-                    return Dictionary(uniqueKeysWithValues: values)
-                }
+        let named = markdownFilenames.filter { $0.lowercased() != "readme.md" }
+        for format in FilenameDateFormat.allCases {
+            let dated = named.compactMap { name in
+                format.date(filename: name).map { (filename: name, date: $0) }
+            }
+            if !dated.isEmpty, dated.count == named.count {
+                return dated.max { $0.date < $1.date }?.filename
             }
         }
-        return nil
+        return files["README.md"] != nil ? "README.md" : markdownFilenames.first
     }
     public var displayName: String {
         let name = displayDescription.isEmpty
@@ -112,32 +102,27 @@ extension Gist {
 enum FilenameDateFormat: CaseIterable {
     case isoDay, monthFirstDay, month, year
 
+    /// The date `filename` names in this format, matched like the web's `date-filenames.ts`, whose
+    /// `\d` is ASCII only.
     func date(filename: String, timeZone: TimeZone = .gmt) -> Date? {
-        let name = String(filename.dropLast(3))
-        let pattern: String
-        switch self {
-        case .isoDay: pattern = #"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"#
-        case .monthFirstDay: pattern = #"^[0-9]{2}-[0-9]{2}-[0-9]{4}$"#
-        case .month: pattern = #"^[0-9]{4}-[0-9]{2}$"#
-        case .year: pattern = #"^[0-9]{4}$"#
-        }
-        guard name.range(of: pattern, options: .regularExpression) != nil else { return nil }
-        let values = name.split(separator: "-").compactMap { Int($0) }
-        let components: DateComponents
-        switch self {
-        case .isoDay: components = DateComponents(year: values[0], month: values[1], day: values[2])
+        let name = filename.dropLast(3)
+        let components: DateComponents? = switch self {
+        case .isoDay:
+            name.wholeMatch(of: /(?<year>[0-9]{4})-(?<month>[0-9]{2})-(?<day>[0-9]{2})/)
+                .map { DateComponents(year: Int($0.year), month: Int($0.month), day: Int($0.day)) }
         case .monthFirstDay:
-            components = DateComponents(year: values[2], month: values[0], day: values[1])
-        case .month: components = DateComponents(year: values[0], month: values[1], day: 1)
-        case .year: components = DateComponents(year: values[0], month: 1, day: 1)
+            name.wholeMatch(of: /(?<month>[0-9]{2})-(?<day>[0-9]{2})-(?<year>[0-9]{4})/)
+                .map { DateComponents(year: Int($0.year), month: Int($0.month), day: Int($0.day)) }
+        case .month:
+            name.wholeMatch(of: /(?<year>[0-9]{4})-(?<month>[0-9]{2})/)
+                .map { DateComponents(year: Int($0.year), month: Int($0.month), day: 1) }
+        case .year:
+            name.wholeMatch(of: /(?<year>[0-9]{4})/).map { DateComponents(year: Int($0.year), month: 1, day: 1) }
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        guard let date = calendar.date(from: components) else { return nil }
-        let actual = calendar.dateComponents([.year, .month, .day], from: date)
-        guard actual.year == components.year, actual.month == components.month,
-              actual.day == components.day else { return nil }
-        return date
+        guard let components, components.isValidDate(in: calendar) else { return nil }
+        return calendar.date(from: components)
     }
 }
 

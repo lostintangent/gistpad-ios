@@ -14,13 +14,13 @@ public struct Tag: Equatable, Identifiable, Sendable {
     }
 }
 
-public struct GistPadPreferences: Codable, Equatable, Sendable {
+public struct GistPadPreferences: Equatable, Sendable {
     public let metadata: [String: AnyJSON]
 
     public init(metadata: [String: AnyJSON]) { self.metadata = metadata }
 
-    public func booleanValue(_ preference: BooleanPreference, default fallback: Bool = true) -> Bool {
-        metadata[preference.rawValue]?.boolValue ?? fallback
+    public func booleanValue(_ preference: BooleanPreference) -> Bool {
+        metadata[preference.rawValue]?.boolValue ?? preference.defaultValue
     }
 
     public var tags: [Tag] {
@@ -65,6 +65,9 @@ extension PreferenceError: LocalizedError {
 
 public enum BooleanPreference: String, Sendable {
     case isAutoSaveEnabled, isSpellcheckEnabled, showFrontmatter, showInlineComments
+
+    /// The web's value before you choose: every setting is on except front matter.
+    public var defaultValue: Bool { self != .showFrontmatter }
 }
 
 extension GistPadPreferences {
@@ -77,7 +80,7 @@ extension GistPadPreferences {
         case deleteTag(id: String)
         case setTag(gistID: String, tagID: String, included: Bool)
 
-        public func changes(in metadata: [String: AnyJSON]) throws -> [String: AnyJSON] {
+        func changes(in metadata: [String: AnyJSON]) throws -> [String: AnyJSON] {
             switch self {
             case .setBoolean(let preference, let value):
                 return [preference.rawValue: .bool(value)]

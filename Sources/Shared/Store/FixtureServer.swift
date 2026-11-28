@@ -87,7 +87,7 @@ public final class FixtureServer: Sendable {
             let gist = Gist(
                 id: id, description: description,
                 files: files.reduce(into: [:]) { $0[$1.key] = .fixture($1.key, content: $1.value) },
-                updatedAt: updatedAt.wholeSeconds, createdAt: updatedAt.wholeSeconds, isPublic: false,
+                updatedAt: updatedAt.wholeSeconds, isPublic: false,
                 owner: owner, truncated: false, history: [Gist.Revision(version: state.newID())],
                 commentCount: comments.count)
             state.gists.insert(gist, at: 0)
@@ -176,9 +176,8 @@ private extension FixtureServer.State {
             gists.insert(Gist(
                 id: newID(), description: create.description ?? "",
                 files: files.reduce(into: [:]) { $0[$1.key] = .fixture($1.key, content: $1.value) },
-                updatedAt: Date.now.wholeSeconds, createdAt: Date.now.wholeSeconds,
-                isPublic: create.public ?? false, owner: FixtureServer.you, truncated: false,
-                history: [Gist.Revision(version: newID())], commentCount: 0), at: 0)
+                updatedAt: Date.now.wholeSeconds, isPublic: create.public ?? false, owner: FixtureServer.you,
+                truncated: false, history: [Gist.Revision(version: newID())], commentCount: 0), at: 0)
             return try json(served(gists[0]), status: 201)
         case "GET /gists/:id":
             return try json(gists.first { $0.id == id }.map { served($0) })

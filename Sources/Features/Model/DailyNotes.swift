@@ -31,8 +31,7 @@ extension GistPadModel {
             let drafts = try await draftStore.drafts(accountID: account.id)
             let cached = try cache(account.id)
             // A day you've started opens from this iPhone, and opening it checks GitHub like any note.
-            let day = DailyNote(day: target, cache: cached, drafts: drafts)
-            if let started = drafts.first(where: { $0.id == day.draftID }) {
+            if let started = DailyNote.draft(for: target, cache: cached, drafts: drafts) {
                 return GistFile(draft: started, gist: cached?.owned.first { $0.id == started.gistID })
             }
             guard let gist = try await dailyGist(cached: cached, on: github) else {
