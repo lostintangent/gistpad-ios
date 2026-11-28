@@ -35,14 +35,9 @@ struct ConflictReview: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(verbatim: review.filename).font(.headline)
-                    Text("Your draft is saved on this iPhone.")
-                    if isStale {
-                        Label(
-                            "Your draft changed while this review was open. Review the latest draft.",
-                            systemImage: "exclamationmark.circle")
+            Form {
+                if isStale {
+                    Section {
                         Button("Review Latest Draft") {
                             if let latest = fileEditor.file.draft, latest.conflict != nil {
                                 review = latest
@@ -51,49 +46,54 @@ struct ConflictReview: View {
                                 error = ChangeError.staleReview.localizedDescription
                             }
                         }
+                    } footer: {
+                        Text("Your draft changed while this review was open.")
                     }
-                    if let error {
-                        Label(error, systemImage: "exclamationmark.circle")
-                    }
+                }
+                Section {
                     Picker("Version", selection: $tab) {
                         ForEach(ReviewTab.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    switch tab {
-                    case .changes:
-                        if isComparing {
-                            ProgressView()
-                        } else {
-                            changes(title: String(localized: "My Draft"), lines: draftChanges)
-                            changes(title: String(localized: "GitHub"), lines: githubChanges)
+                } footer: {
+                    Text("Your draft is saved on this iPhone.")
+                }
+                switch tab {
+                case .changes:
+                    if isComparing {
+                        Section { ProgressView() }
+                    } else {
+                        changes("My Draft", lines: draftChanges)
+                        changes("GitHub", lines: githubChanges)
+                    }
+                case .draft:
+                    Section { source(review.text) }
+                case .github:
+                    Section { source(github) }
+                }
+                Section {
+                    Button("Keep Mine") { apply(review.text, publishes: true) }
+                    Button("Use GitHub’s") { isConfirmingRemote = true }
+                } footer: {
+                    VStack(alignment: .leading) {
+                        // GitHub deleting the file leaves no passage in common.
+                        if !github.isEmpty {
+                            Text(
+                                "Both versions changed the same passage. Choose a version, or return to your draft to combine the changes yourself."
+                            )
                         }
-                    case .draft:
-                        source(review.text)
-                    case .github:
-                        source(github)
-                    }
-                    // GitHub deleting the file leaves no passage in common.
-                    if !github.isEmpty {
-                        Text(
-                            "Both versions changed the same passage. Choose a version, or return to your draft to combine the changes yourself."
-                        )
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Button("Keep Mine") { apply(review.text, publishes: true) }
-                            .buttonStyle(.borderedProminent)
-                        Button("Use GitHub’s") { isConfirmingRemote = true }
-                            .buttonStyle(.bordered)
-                    }
-                    .disabled(isStale || !fileEditor.canEdit)
-                    if !fileEditor.canEdit {
-                        Text("Finish typing or wait for Writing Tools, then try again.")
+                        if !fileEditor.canEdit {
+                            Text("Finish typing or wait for Writing Tools, then try again.")
+                        }
+                        if let error {
+                            Label(error, systemImage: "exclamationmark.circle")
+                        }
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: 720, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .disabled(isStale || !fileEditor.canEdit)
             }
             .navigationTitle("Review Changes")
+            .navigationSubtitle(review.filename)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,9 +134,8 @@ struct ConflictReview: View {
         }
     }
 
-    private func changes(title: String, lines: [DiffLine]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+    private func changes(_ title: LocalizedStringKey, lines: [DiffLine]) -> some View {
+        Section(title) {
             if lines.isEmpty {
                 Text("No source changes.")
             } else {

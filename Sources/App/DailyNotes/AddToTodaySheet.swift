@@ -71,7 +71,7 @@ struct AddToTodaySheet: View {
             }
             .disabled(isAdding)
             .interactiveDismissDisabled(isAdding)
-            .task { isFocused = errorMessage == nil }
+            .task { isFocused = true }
         }
         .presentationDetents(
             dynamicTypeSize.isAccessibilitySize || errorMessage != nil ? [.large] : [.medium, .large])
