@@ -5,8 +5,8 @@ extension MarkdownDocument {
     /// A run of source that reads as one Markdown construct.
     struct Span: Sendable, Equatable {
         enum Kind: Sendable {
-            case heading, strong, emphasis, blockquote, htmlTag, strikethrough, orderedMarker
-            case code, frontMatter, link, task, checkedTask, punctuation, linkDestination
+            case heading, strong, emphasis, blockquote, htmlTag, strikethrough
+            case code, link, punctuation, linkDestination
         }
 
         let range: NSRange
@@ -43,11 +43,11 @@ extension MarkdownDocument {
             }
         }
         for item in items {
-            if let box = item.box { add(box, item.isChecked ? .checkedTask : .task) }
-            add(item.marker, item.number == nil ? .punctuation : .orderedMarker)
+            if let box = item.box { add(box, .punctuation) }
+            add(item.marker, .punctuation)
         }
         for literal in literals(touching: range) {
-            add(literal.range, literal.kind == .code ? .code : .frontMatter)
+            add(literal.range, .code)
             // A fence is markup, so it's highlighted like other line-leading markers.
             for fence in literal.fences { add(fence, .punctuation) }
         }
@@ -76,7 +76,7 @@ extension MarkdownDocument {
 
     /// Literals and inline code inside `range`, clipped to it, in order and merged.
     func protectedRanges(in range: NSRange) -> [NSRange] {
-        let ranges = literals.map(\.range) + proseRuns(touching: range).flatMap { inlineCode(in: $0) }
+        let ranges = literals(touching: range).map(\.range) + proseRuns(touching: range).flatMap { inlineCode(in: $0) }
         return ranges.compactMap { protected -> NSRange? in
             let clipped = NSIntersectionRange(protected, range)
             return clipped.length > 0 ? clipped : nil

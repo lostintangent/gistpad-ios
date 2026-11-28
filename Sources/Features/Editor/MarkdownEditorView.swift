@@ -40,27 +40,15 @@
             TextViewRepresentable(
                 editor: editor, title: title,
                 comments: comments, openThreads: openThreads, addComment: addComment,
-                actions: KeyboardBarActions(
-                    canFormat: editor.canFormat,
-                    format: format, link: beginLink, indent: { editor.indent(outdent: $0) },
-                    image: insertImage,
-                    intelligence: editor.isSettled ? intelligence : nil,
-                    dismiss: editor.endEditing)
+                canFormat: editor.canFormat, link: beginLink, image: insertImage,
+                intelligence: editor.isSettled ? intelligence : nil
             )
             .id(editor.id)
             .ignoresSafeArea([.container, .keyboard], edges: .vertical)
             .sheet(item: $linkRequest, onDismiss: editor.focus) { request in
-                LinkEditor(label: request.label) { label, destination throws(MarkdownEditor.Failure) in
-                    guard let edit = request.document.edit(linking: request.selection, to: destination, label: label)
-                    else { throw .invalidLink }
-                    try editor.apply(edit)
-                }
+                LinkEditor(editor: editor, request: request)
             }
             .alert(error: Bindable(editor).inputError) {}
-        }
-
-        private func format(_ command: (MarkdownDocument, NSRange) -> MarkdownEdit?) {
-            editor.perform(command(editor.document, editor.textView.selectedRange))
         }
 
         private func beginLink() {
@@ -76,12 +64,15 @@
         let comments: DocumentComments?
         let openThreads: @MainActor ([Int64]) -> Void
         let addComment: @MainActor (String) -> Void
-        let actions: KeyboardBarActions
+        let canFormat: Bool
+        let link: @MainActor () -> Void
+        let image: (@MainActor () -> Void)?
+        let intelligence: (@MainActor () -> Void)?
         @Environment(\.isPaneVisible) private var isPaneVisible
         @Environment(\.accent) private var accent
 
         func makeCoordinator() -> KeyboardBar {
-            KeyboardBar(actions: actions)
+            KeyboardBar(editor: editor)
         }
 
         func makeUIView(context: Context) -> TextViewHost {
@@ -97,8 +88,7 @@
                 view.isAccessibilityElement = isPaneVisible
                 view.accessibilityElementsHidden = !isPaneVisible
                 view.accessibilityLabel = title
-                accessory.update(actions: actions)
-                accessory.textView = view
+                accessory.update(canFormat: canFormat, link: link, image: image, intelligence: intelligence)
                 if view.inputAccessoryView !== accessory {
                     view.inputAccessoryView = accessory
                     if view.isFirstResponder { view.reloadInputViews() }
@@ -240,12 +230,19 @@
     }
 
     private struct LinkEditor: View {
-        @State var label: String
+        let editor: MarkdownEditor
+        let request: LinkRequest
+        @State private var label: String
         @State private var destination = ""
         @State private var error: String?
         @FocusState private var urlFocused: Bool
-        let save: @MainActor (String, String) throws(MarkdownEditor.Failure) -> Void
         @Environment(\.dismiss) private var dismiss
+
+        init(editor: MarkdownEditor, request: LinkRequest) {
+            self.editor = editor
+            self.request = request
+            _label = State(initialValue: request.label)
+        }
 
         var body: some View {
             NavigationStack {
@@ -275,8 +272,12 @@
         }
 
         private func insert() {
+            guard let edit = request.document.edit(linking: request.selection, to: destination, label: label) else {
+                error = String(localized: "Enter a complete web, email or phone link.", bundle: .module)
+                return
+            }
             do {
-                try save(label, destination)
+                try editor.apply(edit)
                 dismiss()
             } catch {
                 self.error = error.localizedDescription

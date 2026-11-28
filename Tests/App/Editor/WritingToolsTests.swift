@@ -17,7 +17,7 @@ extension EditorContinuityTests {
 
     @Test func temporaryPreviewsCannotPersistOrAcceptExternalMutations() throws {
         let source = "Original 日本語 `source`"
-        let session = MarkdownEditor(text: source, generation: 7)
+        let session = MarkdownEditor(text: source)
         var changes: [String] = []
         session.onEdit = { text, _ in changes.append(text) }
         session.textViewWritingToolsWillBegin(session.textView)
@@ -26,7 +26,7 @@ extension EditorContinuityTests {
             session.textViewDidChange(session.textView)
             session.highlight()
             #expect(session.document.text.utf8.elementsEqual(source.utf8))
-            #expect(session.generation == 7)
+            #expect(session.generation == 0)
             #expect(changes.isEmpty)
         }
         #expect(throws: MarkdownEditor.Failure.unsettled) {
@@ -34,7 +34,7 @@ extension EditorContinuityTests {
         }
         session.textViewWritingToolsDidEnd(session.textView)
         #expect(!session.isWritingToolsActive)
-        #expect(session.generation == 7)
+        #expect(session.generation == 0)
         #expect(changes.isEmpty)
     }
 

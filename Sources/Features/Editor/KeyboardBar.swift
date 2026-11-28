@@ -2,42 +2,29 @@
     import Markdown
     import UIKit
 
-    /// What the bar's buttons do. Formatting is off while `canFormat` is false, and a missing
-    /// image or Intelligence action disables its button.
-    struct KeyboardBarActions {
-        let canFormat: Bool
-        /// Applies the edit a formatting verb makes from the note and its selection.
-        let format: @MainActor ((MarkdownDocument, NSRange) -> MarkdownEdit?) -> Void
-        let link: @MainActor () -> Void
-        let indent: @MainActor (Bool) -> Void
-        let image: (@MainActor () -> Void)?
-        let intelligence: (@MainActor () -> Void)?
-        let dismiss: @MainActor () -> Void
-
-        fileprivate var enabled: [Bool] { [canFormat, image != nil, intelligence != nil] }
-    }
-
-    /// The glass capsule above the keyboard. Its buttons call the latest actions SwiftUI passed in.
+    /// The glass capsule above the keyboard. Formatting, indenting and hiding the keyboard act on its editor,
+    /// and Link, Image and Intelligence call the latest actions SwiftUI passed in.
     /// It centers over the editor's column rather than the keyboard, so an open sidebar doesn't push it off the note.
     final class KeyboardBar: UIView {
         let buttons = UIStackView()
-        let glass: UIVisualEffectView
-        weak var textView: UIView?
+        private weak var editor: MarkdownEditor?
         private let column = UILayoutGuide()
         private lazy var columnLeft = column.leftAnchor.constraint(equalTo: leftAnchor)
         private lazy var columnRight = column.rightAnchor.constraint(equalTo: rightAnchor)
-        private var actions: KeyboardBarActions
+        private var link: @MainActor () -> Void = {}
+        private var image: (@MainActor () -> Void)?
+        private var intelligence: (@MainActor () -> Void)?
         private var enabled: [Bool]?
 
         override var intrinsicContentSize: CGSize {
             CGSize(width: UIView.noIntrinsicMetric, height: 72)
         }
 
-        init(actions: KeyboardBarActions) {
-            self.actions = actions
+        init(editor: MarkdownEditor) {
+            self.editor = editor
             let effect = UIGlassEffect(style: .regular)
             effect.isInteractive = true
-            glass = UIVisualEffectView(effect: effect)
+            let glass = UIVisualEffectView(effect: effect)
             super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 72))
             autoresizingMask = [.flexibleWidth]
             backgroundColor = .clear
@@ -78,12 +65,12 @@
         }
 
         @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("Use init(actions:)") }
+        required init?(coder: NSCoder) { fatalError("Use init(editor:)") }
 
         override func layoutSubviews() {
             var left: CGFloat = 0
             var right = bounds.width
-            if let textView, textView.window != nil, window != nil {
+            if let textView = editor?.textView, textView.window != nil, window != nil {
                 let frame = textView.convert(textView.bounds, to: self)
                 if frame.maxX > 0, frame.minX < bounds.width {
                     left = max(frame.minX, 0)
@@ -95,60 +82,68 @@
             super.layoutSubviews()
         }
 
-        func update(actions: KeyboardBarActions) {
-            self.actions = actions
-            guard enabled != actions.enabled else { return }
-            enabled = actions.enabled
+        /// Formatting is off while `canFormat` is false, and a missing image or Intelligence action
+        /// disables its button.
+        func update(
+            canFormat: Bool, link: @escaping @MainActor () -> Void,
+            image: (@MainActor () -> Void)?, intelligence: (@MainActor () -> Void)?
+        ) {
+            self.link = link
+            self.image = image
+            self.intelligence = intelligence
+            let enabled = [canFormat, image != nil, intelligence != nil]
+            guard self.enabled != enabled else { return }
+            self.enabled = enabled
             let headings = (0...6).map { level in
                 let title =
                     level == 0
                     ? String(localized: "Body", bundle: .module)
                     : String(localized: "Heading \(level)", bundle: .module)
-                return action(title) { $0.actions.format { $0.edit(heading: level, over: $1) } }
+                return action(title) { $0.format { $0.edit(heading: level, over: $1) } }
             }
             let lists = [
                 action(String(localized: "Bulleted List", bundle: .module), image: "list.bullet") {
-                    $0.actions.format { $0.edit(bulleting: $1) }
+                    $0.format { $0.edit(bulleting: $1) }
                 },
                 action(String(localized: "Numbered List", bundle: .module), image: "list.number") {
-                    $0.actions.format { $0.edit(numbering: $1) }
+                    $0.format { $0.edit(numbering: $1) }
                 },
                 action(String(localized: "Checklist", bundle: .module), image: "checklist") {
-                    $0.actions.format { $0.edit(checklisting: $1) }
+                    $0.format { $0.edit(checklisting: $1) }
                 },
                 action(String(localized: "Increase Indent", bundle: .module), image: "increase.indent") {
-                    $0.actions.indent(false)
+                    $0.editor?.indent(outdent: false)
                 },
                 action(String(localized: "Decrease Indent", bundle: .module), image: "decrease.indent") {
-                    $0.actions.indent(true)
+                    $0.editor?.indent(outdent: true)
                 },
             ]
             var insert: [UIMenuElement] = [
-                action(String(localized: "Link", bundle: .module), image: "link") { $0.actions.link() },
+                action(String(localized: "Link", bundle: .module), image: "link") { $0.link() },
                 action(
                     String(localized: "Inline Code", bundle: .module),
                     image: "chevron.left.forwardslash.chevron.right"
                 ) {
-                    $0.actions.format { $0.edit(coding: $1) }
+                    $0.format { $0.edit(coding: $1) }
                 },
                 action(String(localized: "Code Block", bundle: .module), image: "curlybraces.square") {
-                    $0.actions.format { $0.edit(fencing: $1) }
+                    $0.format { $0.edit(fencing: $1) }
                 },
                 action(String(localized: "Quote", bundle: .module), image: "text.quote") {
-                    $0.actions.format { $0.edit(quoting: $1) }
+                    $0.format { $0.edit(quoting: $1) }
                 },
             ]
-            let image = action(String(localized: "Image", bundle: .module), image: "photo") {
-                $0.actions.image?()
+            let photo = action(String(localized: "Image", bundle: .module), image: "photo") {
+                $0.image?()
             }
-            image.attributes = actions.image == nil ? .disabled : []
-            insert.append(UIMenu(options: .displayInline, children: [image]))
+            photo.attributes = image == nil ? .disabled : []
+            insert.append(UIMenu(options: .displayInline, children: [photo]))
             let emphasis = [
                 action(String(localized: "Bold", bundle: .module), image: "bold") {
-                    $0.actions.format { $0.edit(bolding: $1) }
+                    $0.format { $0.edit(bolding: $1) }
                 },
                 action(String(localized: "Italic", bundle: .module), image: "italic") {
-                    $0.actions.format { $0.edit(italicizing: $1) }
+                    $0.format { $0.edit(italicizing: $1) }
                 },
             ]
             let style = item(
@@ -160,22 +155,27 @@
             let list = item("Lists", image: "list.bullet", menu: UIMenu(children: lists))
             let insertion = item("Insert", image: "plus", menu: UIMenu(children: insert))
             insertion.accessibilityIdentifier = "editor-insert-menu"
-            let intelligence = command("Intelligence", image: "sparkles") {
-                $0.actions.intelligence?()
+            let sparkles = command("Intelligence", image: "sparkles") {
+                $0.intelligence?()
             }
-            intelligence.accessibilityIdentifier = "editor-intelligence"
-            intelligence.isEnabled = actions.intelligence != nil
+            sparkles.accessibilityIdentifier = "editor-intelligence"
+            sparkles.isEnabled = intelligence != nil
             let dismiss = command("Hide Keyboard", image: "keyboard.chevron.compact.down") {
-                $0.actions.dismiss()
+                $0.editor?.endEditing()
             }
             for item in [style, list, insertion] {
-                item.isEnabled = actions.canFormat
+                item.isEnabled = canFormat
             }
             for view in buttons.arrangedSubviews { view.removeFromSuperview() }
-            for item in [style, list, insertion, intelligence, dismiss] {
+            for item in [style, list, insertion, sparkles, dismiss] {
                 buttons.addArrangedSubview(item)
                 item.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             }
+        }
+
+        private func format(_ command: (MarkdownDocument, NSRange) -> MarkdownEdit?) {
+            guard let editor else { return }
+            editor.perform(command(editor.document, editor.textView.selectedRange))
         }
 
         private func item(

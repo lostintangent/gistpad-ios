@@ -25,13 +25,12 @@ struct CommentAnnotatorTests {
         #expect(
             ink.resolvedColor(with: traits).isEqual(
                 UIColor.secondaryLabel.resolvedColor(with: traits)))
-        #expect(
-            storage.attribute(CommentAnnotator.annotationKey, at: 2, effectiveRange: nil) != nil)
+        #expect(annotated(editor, at: 2))
         #expect(editor.commentAnnotator.backgroundLayer.sublayers?.isEmpty == false)
     }
 
     @Test func annotationsPreserveExactSourceGenerationSelectionAndNativeUndo() throws {
-        let editor = MarkdownEditor(text: "A native note", generation: 7)
+        let editor = MarkdownEditor(text: "A native note")
         let window = try host(editor)
         defer { window.isHidden = true }
         let undo = try #require(editor.textView.undoManager)
@@ -45,7 +44,7 @@ struct CommentAnnotatorTests {
             quotes: [CommentQuote(threadID: 10, quote: "native")], selectedThreadID: 10)
         editor.highlight()
         #expect(editor.document.text == "The native note")
-        #expect(editor.generation == 8)
+        #expect(editor.generation == 1)
         #expect(editor.textView.selectedRange == selection)
         #expect(changes == 0)
         #expect(editor.textView.textLayoutManager != nil)
@@ -68,9 +67,7 @@ struct CommentAnnotatorTests {
             CommentQuote(threadID: 10, quote: "one two"),
             CommentQuote(threadID: 20, quote: "two three"),
         ])
-        #expect(
-            editor.textView.textStorage.attribute(
-                CommentAnnotator.annotationKey, at: 5, effectiveRange: nil) != nil)
+        #expect(annotated(editor, at: 5))
         #expect(
             editor.textView.textStorage.attribute(.textHighlightStyle, at: 5, effectiveRange: nil)
                 == nil)
@@ -214,12 +211,8 @@ struct CommentAnnotatorTests {
                 CommentQuote(threadID: 10, quote: "one two"),
                 CommentQuote(threadID: 20, quote: "two three"),
             ], selectedThreadID: 20, showsAll: false)
-        #expect(
-            editor.textView.textStorage.attribute(
-                CommentAnnotator.annotationKey, at: 1, effectiveRange: nil) == nil)
-        #expect(
-            editor.textView.textStorage.attribute(
-                CommentAnnotator.annotationKey, at: 5, effectiveRange: nil) != nil)
+        #expect(!annotated(editor, at: 1))
+        #expect(annotated(editor, at: 5))
         let menu = editor.textView(
             editor.textView,
             editMenuForTextInRanges: [NSValue(range: NSRange(location: 0, length: 3))],
@@ -237,15 +230,11 @@ struct CommentAnnotatorTests {
         ])
         await editor.commentAnnotator.publication?.value
         #expect(editor.matchedThreadIDs == [40])
-        #expect(
-            editor.textView.textStorage.attribute(
-                CommentAnnotator.annotationKey, at: 5, effectiveRange: nil) == nil)
+        #expect(!annotated(editor, at: 5))
         editor.setShowsFrontMatter(true)
         await editor.commentAnnotator.publication?.value
         #expect(editor.matchedThreadIDs == [20, 40])
-        #expect(
-            editor.textView.textStorage.attribute(
-                CommentAnnotator.annotationKey, at: 5, effectiveRange: nil) != nil)
+        #expect(annotated(editor, at: 5))
         editor.comments = nil
         await editor.commentAnnotator.publication?.value
         #expect(editor.matchedThreadIDs == nil)
@@ -256,19 +245,15 @@ struct CommentAnnotatorTests {
         let window = try host(editor)
         defer { window.isHidden = true }
         let view = editor.textView
-        let annotated = {
-            view.textStorage.attribute(CommentAnnotator.annotationKey, at: 3, effectiveRange: nil)
-                != nil
-        }
         editor.comments = DocumentComments(
             quotes: [CommentQuote(threadID: 10, quote: "native")], selectedThreadID: 10)
-        #expect(annotated())
+        #expect(annotated(editor, at: 3))
         editor.textViewWritingToolsWillBegin(view)
         #expect(editor.isWritingToolsActive)
-        #expect(!annotated())
+        #expect(!annotated(editor, at: 3))
         editor.textViewWritingToolsDidEnd(view)
         editor.highlight()
-        #expect(annotated())
+        #expect(annotated(editor, at: 3))
 
         let interaction = try #require(view.findInteraction)
         interaction.presentFindNavigator(showingReplace: false)
@@ -276,13 +261,13 @@ struct CommentAnnotatorTests {
         view.layoutIfNeeded()
         await editor.commentAnnotator.pendingFindUpdate?.value
         #expect(interaction.isFindNavigatorVisible)
-        #expect(!annotated())
+        #expect(!annotated(editor, at: 3))
         interaction.dismissFindNavigator()
         view.setNeedsLayout()
         view.layoutIfNeeded()
         await editor.commentAnnotator.pendingFindUpdate?.value
         #expect(!interaction.isFindNavigatorVisible)
-        #expect(annotated())
+        #expect(annotated(editor, at: 3))
         #expect(editor.document.text == "A native note")
         #expect(editor.generation == 0)
     }
@@ -299,4 +284,9 @@ struct CommentAnnotatorTests {
         editor.comments = nil
         #expect(provider.accessibilityCustomContent.isEmpty)
     }
+}
+
+/// Whether the editor marks `location` as a quoted passage.
+@MainActor private func annotated(_ editor: MarkdownEditor, at location: Int) -> Bool {
+    editor.commentAnnotator.passages.contains { NSLocationInRange(location, $0.annotation.range) }
 }

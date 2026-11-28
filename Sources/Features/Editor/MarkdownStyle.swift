@@ -51,14 +51,12 @@
                 [.foregroundColor: Self.quoteInk]
             case .htmlTag:
                 [.foregroundColor: Self.htmlTagInk]
-            case .orderedMarker, .punctuation, .task, .checkedTask:
+            case .punctuation:
                 [.foregroundColor: UIColor.secondaryLabel]
             case .strikethrough:
                 [.strikethroughStyle: NSUnderlineStyle.single.rawValue]
             case .code:
                 [.foregroundColor: UIColor.label, .font: code, .underlineStyle: 0, .strikethroughStyle: 0]
-            case .frontMatter:
-                [.foregroundColor: UIColor.label, .font: code]
             case .link, .linkDestination:
                 [
                     .foregroundColor: kind == .link ? Self.linkLabelInk : Self.urlInk,

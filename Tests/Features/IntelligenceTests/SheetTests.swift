@@ -120,7 +120,7 @@
         func citationsOnlyLinkToVisibleBodyEvenWhenMetadataRepeatsTheQuote(shown: Bool) async throws {
             let prefix = "---\nkey: e\u{301} 👩🏽‍💻\n---\n\n"
             let text = prefix + "# Content\n\nA retained thought about e\u{301} 👩🏽‍💻."
-            let editor = MarkdownEditor(text: text, generation: 8, showsFrontMatter: shown)
+            let editor = MarkdownEditor(text: text, showsFrontMatter: shown)
             let fixture = FixtureLanguageModel()
             fixture.answer = Answer.Reply(
                 prose: "You retained this thought.", quotes: ["e\u{301} 👩🏽‍💻"])
@@ -137,7 +137,7 @@
             #expect(!state.isStale)
             editor.setShowsFrontMatter(shown)
             #expect(editor.document.text.utf8.elementsEqual(text.utf8))
-            #expect(editor.generation == 8)
+            #expect(editor.generation == 0)
         }
     }
 #endif

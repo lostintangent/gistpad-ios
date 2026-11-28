@@ -12,7 +12,7 @@
     public final class MarkdownEditor: NSObject, Identifiable {
         public let id = UUID()
         public private(set) var document: MarkdownDocument
-        public private(set) var generation: UInt64
+        public private(set) var generation: UInt64 = 0
         private(set) var isComposing = false
         public private(set) var isEditing = false
         private(set) var isWritingToolsActive = false
@@ -38,11 +38,8 @@
         @ObservationIgnored public private(set) var isFocusPending = false
         @ObservationIgnored lazy var commentAnnotator = CommentAnnotator(editor: self)
 
-        public init(
-            text: String, generation: UInt64 = 0, showsFrontMatter: Bool = false
-        ) {
+        public init(text: String, showsFrontMatter: Bool = false) {
             document = MarkdownDocument(text)
-            self.generation = generation
             self.showsFrontMatter = showsFrontMatter
             super.init()
             textView.editor = self
@@ -167,7 +164,7 @@
         /// Brings the keyboard back where the caret is, as after a sheet closes or a lock lifts.
         public func focus() {
             guard canFormat, !textView.isHidden, textView.window != nil else { return }
-            becomeFirstResponder()
+            textView.becomeFirstResponder()
         }
 
         /// Puts the keyboard away.
@@ -182,17 +179,13 @@
             textView.selectedRange = range
             textView.layoutIfNeeded()
             textView.scrollRangeToVisible(range)
-            becomeFirstResponder()
+            textView.becomeFirstResponder()
         }
 
         /// The note Siri and Apple Intelligence see while you're in the editor.
         public var entityIdentifier: EntityIdentifier? {
             get { textView.appEntityIdentifier }
             set { textView.appEntityIdentifier = newValue }
-        }
-
-        private func becomeFirstResponder() {
-            textView.becomeFirstResponder()
         }
 
         /// Keeps what the keyboard is composing as typed text, as leaving a note does in Notes.
@@ -453,18 +446,15 @@
     public final class MarkdownEditor: Identifiable {
         public let id = UUID()
         public private(set) var document: MarkdownDocument
-        public private(set) var generation: UInt64
+        public private(set) var generation: UInt64 = 0
         public var isEditable = true
         public var isSpellCheckingEnabled = true
         public var isEditing: Bool { false }
         public var isSettled: Bool { true }
         @ObservationIgnored public var onEdit: ((String, UInt64) -> Void)?
 
-        public init(
-            text: String, generation: UInt64 = 0, showsFrontMatter: Bool = false
-        ) {
+        public init(text: String, showsFrontMatter: Bool = false) {
             document = MarkdownDocument(text)
-            self.generation = generation
         }
 
         public func apply(_ edit: MarkdownEdit) throws(Failure) {
@@ -495,7 +485,6 @@ extension MarkdownEditor {
         case unsettled
         /// The text changed since the edit was made, so it no longer fits.
         case changed
-        case invalidLink
     }
 }
 
@@ -506,8 +495,6 @@ extension MarkdownEditor.Failure: LocalizedError {
             String(localized: "Finish typing or wait for Writing Tools, then try again.", bundle: .module)
         case .changed:
             String(localized: "This file changed. Select the text again.", bundle: .module)
-        case .invalidLink:
-            String(localized: "Enter a complete web, email or phone link.", bundle: .module)
         }
     }
 }

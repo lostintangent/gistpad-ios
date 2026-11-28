@@ -27,9 +27,7 @@ struct HighlightingTests {
             """
         let strings = strings(of: source)
         #expect(strings(.heading) == ["## A heading ##"])
-        #expect(strings(.punctuation) == ["-", "-"])
-        #expect(strings(.task) == ["[ ]"])
-        #expect(strings(.checkedTask) == ["[X]"])
+        #expect(strings(.punctuation) == ["[ ]", "-", "[X]", "-"])
         #expect(strings(.link) == ["[Link label](https://example.com)", "[[Wiki note]]"])
         #expect(strings(.linkDestination) == ["https://example.com"])
         #expect(strings(.strong) == ["**strong**"])
@@ -63,8 +61,7 @@ struct HighlightingTests {
         #expect(strings(.emphasis).contains("***both***"))
         #expect(strings(.strong).contains("**strong**"))
         #expect(strings(.strong).contains("***both***"))
-        #expect(strings(.orderedMarker) == ["2)", "14."])
-        #expect(strings(.punctuation) == ["-"])
+        #expect(strings(.punctuation) == ["2)", "14.", "-"])
         #expect(strings(.htmlTag) == [#"<span class="note">"#, "</span>"])
         #expect(strings(.strikethrough) == ["~~deleted~~"])
     }

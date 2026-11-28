@@ -6,13 +6,12 @@
     import UIKit
 
     final class CommentAnnotator: NSObject, UIGestureRecognizerDelegate {
-        static let annotationKey = NSAttributedString.Key("dev.gistpad.comment.annotation")
         private unowned let editor: MarkdownEditor
         let backgroundLayer = CALayer()
         var openThreads: @MainActor ([Int64]) -> Void = { _ in }
         var addComment: @MainActor (String) -> Void = { _ in }
         private var matchedIDs: Set<Int64>?
-        private var passages: [(annotation: CommentQuote.Match, fill: UIColor, selected: Bool)] = []
+        private(set) var passages: [(annotation: CommentQuote.Match, fill: UIColor, selected: Bool)] = []
         private var verifiedAnnotations: [CommentQuote.Match] = []
         private var originalInk: [(range: NSRange, color: Any)] = []
         private var annotatedGeneration: UInt64?
@@ -101,10 +100,6 @@
                         ).uiColor
                 }
                 passages.append((annotation, fill, selected))
-                storage.addAttributes(
-                    [
-                        Self.annotationKey: annotation.threadIDs.map(String.init).joined(separator: ","),
-                    ], range: annotation.range)
             }
             applySelectedInk(in: storage)
             revealPendingThread()
