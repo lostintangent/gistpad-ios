@@ -192,7 +192,10 @@ struct RootView: View {
         guard let active else { return }
         // A new gist or day already asked for the caret, so it stays in Edit.
         if !active.editor.isEditing, !active.editor.isFocusPending {
-            active.mode = layout.initialMode(isUnpublished: active.file.isNew, isHTML: active.file.isHTML)
+            active.mode = initialMode(isUnpublished: active.file.isNew, isHTML: active.file.isHTML)
+            #if DEBUG
+            if pending.link == nil { FixtureLaunch.pendingMode = nil }
+            #endif
         }
         comments.activate(active)
         openRequestedComments()
@@ -289,7 +292,7 @@ struct RootView: View {
                 return layout.presentedMode(
                     allowsSplit: allowsSplit,
                     sessionMode: active?.mode
-                        ?? layout.initialMode(isUnpublished: model.opening?.isPublished == false, isHTML: isHTML),
+                        ?? initialMode(isUnpublished: model.opening?.isPublished == false, isHTML: isHTML),
                     isEditing: active?.editor.isEditing == true, canEdit: details.isOwned, isHTML: isHTML)
             },
             set: {
@@ -353,13 +356,22 @@ struct RootView: View {
             .task(id: comments.tracking(fileEditor)) { await comments.track(fileEditor) }
     }
 
+    private func initialMode(isUnpublished: Bool, isHTML: Bool) -> FileMode {
+        #if DEBUG
+        if let fixtureMode = FixtureLaunch.pendingMode { return fixtureMode }
+        #endif
+        return layout.initialMode(isUnpublished: isUnpublished, isHTML: isHTML)
+    }
+
     private func source(_ fileEditor: GistFileEditor) -> some View {
         MarkdownEditorView(
             editor: fileEditor.editor, title: fileEditor.details.title,
             insertImage: images.canChooseImage(for: fileEditor)
                 ? { @MainActor in comments.performAfterClosing { images.chooseImage(for: fileEditor) } }
                 : nil,
-            intelligence: { comments.performAfterClosing { presentIntelligence(fileEditor) } },
+            intelligence: fileEditor.file.isHTML
+                ? nil
+                : { comments.performAfterClosing { presentIntelligence(fileEditor) } },
             comments: comments.documentComments(for: fileEditor),
             openThreads: { comments.openThreads($0, in: fileEditor, origin: .edit) },
             addComment: { comments.open(for: fileEditor, origin: .edit, quote: $0) })

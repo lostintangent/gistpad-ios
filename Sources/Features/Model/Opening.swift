@@ -77,8 +77,7 @@ extension GistPadModel {
             let candidates = drafts.filter { $0.gistID == gistID }
             selectedFilename = candidates.count == 1 ? candidates.first?.filename : nil
         }
-        guard let selectedFilename, selectedFilename.hasSuffix(".md") || Gist.File.isHTML(selectedFilename)
-        else { return nil }
+        guard let selectedFilename, Gist.File.isDocument(selectedFilename) else { return nil }
         if let draft = drafts.first(where: {
             $0.accountID == account.id && $0.gistID == gistID && $0.filename == selectedFilename
         }) {

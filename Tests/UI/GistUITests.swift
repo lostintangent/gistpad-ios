@@ -133,6 +133,21 @@ final class GistUITests: XCTestCase {
         XCTAssertEqual(title.value as? String, "Ideas.md")
     }
 
+    func testAnAgentsPageOpensFromTheLibraryAsItsPageAndEditsAsSource() throws {
+        let app = launchGistPad()
+        let row = app.element("library-note-launch")
+        try waitUntil("the Library") { row.exists }
+        row.scrollIntoView(in: app)
+        row.tap()
+        let modes = app.segmentedControls["note-toggle-mode"]
+        let heading = app.webViews.staticTexts["Spring launch review"].firstMatch
+        try waitUntil("the page", timeout: 25) { modes.buttons["Preview"].isSelected && heading.exists }
+        app.dismissSidebarOverlay()
+
+        modes.buttons["Edit"].tap()
+        try waitUntil("its source") { app.textViews["source-editor"].text?.hasPrefix("<!doctype html>") == true }
+    }
+
     func testAddLinkOpensReadyForItsURL() throws {
         let app = launchGistPad(open: "shape/README.md", mode: "edit")
         let editor = app.textViews["source-editor"]

@@ -47,6 +47,10 @@
         /// The sheet still to present. The root view clears it once it's up. Today arrives as a link.
         static var pendingSheet = current?.sheet == .today ? nil : current?.sheet
 
+        /// The mode still to apply to `--open`. The root view clears it once that file activates,
+        /// so `--open launch --mode edit` or `split` overrides a page's default of Preview.
+        static var pendingMode = current?.link == nil ? nil : current?.mode
+
         func model() async throws -> GistPadModel {
             let server = FixtureServer()
             if fixture == .standard || fixture == .offline { FixtureLibrary.seed(server) }
