@@ -80,7 +80,7 @@ public struct RenameSheet: View {
     private func commit() {
         guard !isSaving, !isBlank else { return }
         isSaving = true
-        Task {
+        Task.immediate {
             defer { isSaving = false }
             do {
                 try await save(value)
