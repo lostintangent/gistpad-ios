@@ -62,11 +62,10 @@ confirms with the title, the day for a daily note, before it calls `delete`.
 ## Sheets
 
 `TagEditor(gistID:tags:selectedTagIDs:save:)` keeps every choice in the sheet
-until Save, then sends the preference changes in order: upserts, memberships,
-deletions.
-A retry resends the same edits, and the sheet closes only after `save` succeeds.
+until Save, then sends the preference changes in order (upserts, memberships,
+deletions) and closes right away.
 `RenameSheet(kind:initialValue:save:)` renames the gist or a file, or adds a
-file, and also closes only after `save` succeeds.
+file, and closes once `save` returns.
 
 `SettingsSheet` holds the account with Sign Out beneath it, the Writing
 preferences and the accent color, and confirms each preference with

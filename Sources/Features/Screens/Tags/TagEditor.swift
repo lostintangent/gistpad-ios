@@ -4,19 +4,17 @@ import Store
 import SwiftUI
 
 public struct TagEditor: View {
-    private let save: (@MainActor ([GistPadPreferences.Change]) async throws -> Void)?
+    private let save: (@MainActor ([GistPadPreferences.Change]) -> Void)?
     @State private var draft: TagEditorDraft
     @State private var query = ""
     @State private var editingTag: Tag?
-    @State private var isSaving = false
-    @State private var saveError: String?
     @State private var confirmingDiscard = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         gistID: String, tags: [Tag], selectedTagIDs: Set<String>,
-        save: (@MainActor ([GistPadPreferences.Change]) async throws -> Void)? = nil
+        save: (@MainActor ([GistPadPreferences.Change]) -> Void)? = nil
     ) {
         self.save = save
         _draft = State(initialValue: TagEditorDraft(gistID: gistID, tags: tags, selectedTagIDs: selectedTagIDs))
@@ -25,15 +23,6 @@ public struct TagEditor: View {
     public var body: some View {
         NavigationStack {
             List {
-                if let saveError {
-                    Section {
-                        Label(String(localized: "Couldn’t save your tags.", bundle: .module), systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.primary)
-                        Button(String(localized: "Try Again", bundle: .module), action: commit)
-                    } footer: {
-                        Text(verbatim: saveError)
-                    }
-                }
                 Section {
                     ForEach(listedTags) { tag in
                         if save == nil {
@@ -58,8 +47,7 @@ public struct TagEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text("Search tags", bundle: .module))
             .toolbar { toolbar }
-            .disabled(isSaving)
-            .interactiveDismissDisabled(isSaving || !draft.edits.isEmpty)
+            .interactiveDismissDisabled(!draft.edits.isEmpty)
             .sheet(item: $editingTag) { tag in
                 TagEditForm(
                     tag: tag, isNew: !draft.tags.contains(where: { $0.id == tag.id }),
@@ -120,11 +108,7 @@ public struct TagEditor: View {
                 }
                 .accessibilityIdentifier("tag-create")
             }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            if isSaving {
-                ProgressView(String(localized: "Saving tags", bundle: .module))
-            } else if save != nil {
+            ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: commit)
                     .accessibilityIdentifier("tag-save")
             }
@@ -132,20 +116,8 @@ public struct TagEditor: View {
     }
 
     private func commit() {
-        guard let save, !draft.edits.isEmpty else { dismiss(); return }
-        guard !isSaving else { return }
-        let edits = draft.edits
-        isSaving = true
-        saveError = nil
-        Task {
-            defer { isSaving = false }
-            do {
-                try await save(edits)
-                dismiss()
-            } catch {
-                saveError = Failure(error).message
-            }
-        }
+        if let save, !draft.edits.isEmpty { save(draft.edits) }
+        dismiss()
     }
 }
 

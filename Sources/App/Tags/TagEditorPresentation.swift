@@ -22,7 +22,7 @@ extension TagEditor {
     init(_ target: TagTarget, model: GistPadModel) {
         self.init(
             gistID: target.gistID, tags: model.state.tags, selectedTagIDs: target.selected,
-            save: target.canEdit ? { changes in
+            save: target.canEdit ? { @MainActor changes in
                 model.perform(.preferences(changes), titled: String(localized: "Couldn’t Save Tags"))
             } : nil)
     }
