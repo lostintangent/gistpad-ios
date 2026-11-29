@@ -203,7 +203,9 @@ extension GistFileEditor {
     }
 
     private func publicationAllowed(reason: PublishReason) -> Bool {
-        switch reason {
+        // A note you deleted stays off GitHub while the delete waits its turn.
+        guard !model.isDeleting(file) else { return false }
+        return switch reason {
         case .manual: true
         case .autosave: autosaveAllowed
         case .background:

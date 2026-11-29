@@ -69,6 +69,76 @@ struct ChangesTests {
         #expect(phone.days.isEmpty)
     }
 
+    @Test func `A deleted note leaves at once and never publishes, and comes back if GitHub refuses`() async throws {
+        let phone = try await Phone(autosave: false) {
+            $0.addGist(id: "a", description: "First", files: ["README.md": "One"])
+        }
+        await phone.launch()
+        let new = try await phone.open(.new)
+        try await phone.type("Never published", in: new)
+        let gate = phone.fixture.hold("GET /gists/a")
+        phone.model.perform(.delete(try phone.deletion(row: "a")), titled: "Couldn’t Delete “First”")
+        #expect(phone.row("a") == nil)
+
+        // The open note closes, and leaving it as it waits its turn doesn't publish it first.
+        phone.model.perform(.delete(try #require(new.deletion)), titled: "Couldn’t Delete")
+        #expect(phone.onScreen == nil)
+        Task { await new.leave() }
+
+        try await gate.arrival()
+        phone.fixture.fail("DELETE /gists/a")
+        await phone.model.refresh()
+        #expect(phone.row("a") == nil)
+        gate.open()
+        await phone.waitForChanges()
+        #expect(phone.model.failure?.title == "Couldn’t Delete “First”")
+        #expect(phone.rows.map(\.id) == ["a"])
+        #expect(phone.publishes.isEmpty)
+    }
+
+    @Test func `Quick deletes wait their turn`() async throws {
+        let today = DailyNote.Day().filename
+        let days = ["2026-10-22.md", "2026-10-23.md", "2026-10-24.md"]
+        let phone = try await Phone {
+            $0.addGist(
+                id: "d", description: DailyNote.gistDescription,
+                files: Dictionary(uniqueKeysWithValues: (days + [today]).map { ($0, $0) }))
+        }
+        await phone.launch()
+        for day in days {
+            phone.model.perform(.delete(try phone.deletion(row: "d/\(day)")), titled: "Couldn’t Delete")
+        }
+        await phone.waitForChanges()
+        #expect(phone.model.failure == nil)
+        #expect(phone.days == ["d/\(today)"])
+        #expect(phone.github.gists.first?.files.keys.sorted() == [today])
+    }
+
+    @Test func `A pin or star shows at once, and the last tap wins`() async throws {
+        let phone = try await Phone {
+            $0.addGist(id: "a", description: "First", files: ["README.md": "One"])
+            $0.addGist(
+                id: "shared", description: "Theirs", files: ["README.md": "Theirs"],
+                owner: FixtureServer.someoneElse, isStarred: true)
+        }
+        await phone.launch()
+        let a = try await phone.open(.gist(id: "a"))
+        phone.model.perform(.pin(gistID: "a", !a.details.isPinned), titled: "Couldn’t Pin")
+        #expect(phone.row("a")?.isPinned == true)
+        phone.model.perform(.pin(gistID: "a", !a.details.isPinned), titled: "Couldn’t Unpin")
+        #expect(phone.row("a")?.isPinned == false)
+
+        // Someone else's gist is only in the list while it's starred.
+        phone.model.perform(.star(gistID: "shared", false), titled: "Couldn’t Unstar")
+        #expect(phone.row("shared") == nil)
+
+        await phone.waitForChanges()
+        #expect(phone.model.failure == nil)
+        #expect(phone.model.account?.preferences.pinnedGists.contains("a") == false)
+        #expect(phone.row("a")?.isPinned == false)
+        #expect(phone.row("shared") == nil)
+    }
+
     @Test func `Renaming, starring and pinning wait for a connection, and someone else's gist is read only`() async throws {
         let phone = try await Phone(autosave: false) {
             $0.addGist(id: "a", description: "First", files: ["README.md": "One"])

@@ -1,4 +1,5 @@
 import Foundation
+import Screens
 import Store
 
 // Starring, pinning, renaming and deleting go to GitHub one at a time, after the notes they touch
@@ -11,6 +12,34 @@ public enum Deletion: Equatable, Sendable {
     /// One day of the daily notes gist.
     case file(gistID: String, filename: String)
     case gist(id: String)
+
+    func removes(_ file: GistFile) -> Bool {
+        switch self {
+        case .localCopy(let draft): file.id == draft.id
+        case .file(let gistID, let filename): file.gistID == gistID && file.filename == filename
+        case .gist(let id): file.gistID == id
+        }
+    }
+
+    /// Whether this removes `row`, including the row a new note moves to once it publishes.
+    func removes(_ row: GistItem, publishedGistIDs: [UUID: String]) -> Bool {
+        switch self {
+        case .localCopy(let draft):
+            row.id == draft.id.uuidString
+                || row.gistID != nil && row.gistID == publishedGistIDs[draft.id]
+                    && (row.filename ?? draft.filename) == draft.filename
+        case .file(let gistID, let filename): row.gistID == gistID && row.filename == filename
+        case .gist(let id): row.gistID == id
+        }
+    }
+}
+
+/// A change the Library and the open gist show at once, before GitHub has it.
+public enum PendingChange: Equatable, Sendable {
+    case delete(Deletion)
+    case pin(gistID: String, Bool)
+    case archive(gistID: String, Bool)
+    case star(gistID: String, Bool)
 }
 
 public enum ChangeError: Error, Equatable {
@@ -68,7 +97,7 @@ extension GistPadModel {
         }
     }
 
-    public func setStarred(_ starred: Bool, gistID: String) async throws {
+    func setStarred(_ starred: Bool, gistID: String) async throws {
         try await change { account in
             let github = client(accountID: account.id)
             let gist = try await serially {
@@ -80,7 +109,7 @@ extension GistPadModel {
         }
     }
 
-    public func setArchived(_ archived: Bool, gistID: String) async throws {
+    func setArchived(_ archived: Bool, gistID: String) async throws {
         try await change { account in
             try await update(
                 try await serially {
@@ -168,7 +197,7 @@ extension GistPadModel {
     /// Deletes what you confirmed once any publish of it settles. A copy that reached GitHub after
     /// you confirmed is deleted there too, but only its own file, because a new day can join the
     /// daily notes gist an earlier day created.
-    public func delete(_ deletion: Deletion) async throws {
+    func delete(_ deletion: Deletion) async throws {
         try await change(locking: { fileEditor in
             switch deletion {
             case .localCopy(let draft): fileEditor.file.id == draft.id
@@ -222,51 +251,100 @@ extension GistPadModel {
         }
     }
 
-    /// Runs a change from a tap. One that doesn't go through is an alert with `title`, which says
-    /// what didn't happen.
-    public func run(titled title: String, _ change: @escaping @MainActor () async throws -> Void) {
+    /// Shows a change in the Library and the open gist at once, then makes it on GitHub. One that
+    /// GitHub refuses is undone, with an alert titled `title` that says what didn't happen.
+    public func perform(_ change: PendingChange, titled title: String) {
+        pending.append(change)
+        projectLibrary()
+        if case .delete(let deletion) = change, let file = presented?.file, deletion.removes(file) {
+            presented = nil
+            state.selectedID = nil
+        }
         Task {
-            do { try await change() } catch { failure = Failure(error, title: title) }
+            defer {
+                if let index = pending.firstIndex(of: change) { pending.remove(at: index) }
+                projectLibrary()
+            }
+            do {
+                switch change {
+                case .delete(let deletion): try await delete(deletion)
+                case .pin(let gistID, let pinned):
+                    try await updatePreferences([.setPinned(gistID: gistID, pinned: pinned)])
+                case .archive(let gistID, let archived): try await setArchived(archived, gistID: gistID)
+                case .star(let gistID, let starred): try await setStarred(starred, gistID: gistID)
+                }
+                // A list read that started before GitHub had the change would undo it.
+                supersedeRefresh()
+            } catch {
+                failure = Failure(error, title: title)
+            }
         }
     }
 
-    /// Runs one change at a time, once every open note is saved on this iPhone, then reloads what's
-    /// saved here. Typing pauses in the notes it `locks` until it lands.
+    /// Whether a delete you made is waiting to remove `file`.
+    func isDeleting(_ file: GistFile) -> Bool {
+        pending.contains { change in
+            if case .delete(let deletion) = change { deletion.removes(file) } else { false }
+        }
+    }
+
+    /// A row with your pending changes, or nil once one removes it.
+    func applyingPending(_ row: GistItem) -> GistItem? {
+        var row = row
+        for change in pending {
+            switch change {
+            case .delete(let deletion):
+                if deletion.removes(row, publishedGistIDs: publishedGistIDs) { return nil }
+            case .pin(row.gistID, let pinned): row.isPinned = pinned
+            case .archive(row.gistID, let archived): row.isArchived = archived
+            case .star(row.gistID, let starred):
+                // Someone else's gist is only listed while it's starred.
+                if !starred, !row.isOwned { return nil }
+                row.isStarred = starred
+            default: break
+            }
+        }
+        return row
+    }
+
+    /// Runs changes one at a time, in the order they arrive, once every open note is saved on this
+    /// iPhone, then reloads what's saved here. Typing pauses in the notes it `locks` until it lands.
     private func change(
         locking locks: (GistFileEditor) -> Bool = { _ in false },
         _ body: @MainActor (GistPadAccount) async throws -> Void
     ) async throws {
-        guard let account else { throw AccountError.accountChanged }
-        guard !isApplying else { throw ChangeError.publicationInProgress }
-        isApplying = true
-        var locked: [GistFileEditor] = []
-        defer {
-            for fileEditor in locked {
-                fileEditor.isLocked = false
-                fileEditor.updateEditable()
+        try await changes.run {
+            guard let account else { throw AccountError.accountChanged }
+            var locked: [GistFileEditor] = []
+            defer {
+                for fileEditor in locked {
+                    fileEditor.isLocked = false
+                    fileEditor.updateEditable()
+                }
             }
-            isApplying = false
-        }
-        do {
-            for fileEditor in editors.values where locks(fileEditor) && fileEditor.details.isOwned {
-                await fileEditor.waitForPublication()
-                guard fileEditor.canEdit, !fileEditor.isPublishing else { throw ChangeError.publicationInProgress }
-                fileEditor.isLocked = true
-                fileEditor.updateEditable()
-                locked.append(fileEditor)
+            do {
+                for fileEditor in editors.values where locks(fileEditor) && fileEditor.details.isOwned {
+                    await fileEditor.waitForPublication()
+                    guard fileEditor.canEdit, !fileEditor.isPublishing else {
+                        throw ChangeError.publicationInProgress
+                    }
+                    fileEditor.isLocked = true
+                    fileEditor.updateEditable()
+                    locked.append(fileEditor)
+                }
+                for fileEditor in editors.values {
+                    guard await fileEditor.waitForLocalSave() else { throw ChangeError.notSaved }
+                }
+                try Task.checkCancellation()
+                guard self.account?.id == account.id else {
+                    throw AccountError.accountChanged
+                }
+                try await body(account)
+                if self.account?.id == account.id { try await reloadLocalState(accountID: account.id) }
+            } catch {
+                report(error, operation: "change")
+                throw error
             }
-            for fileEditor in editors.values {
-                guard await fileEditor.waitForLocalSave() else { throw ChangeError.notSaved }
-            }
-            try Task.checkCancellation()
-            guard self.account?.id == account.id else {
-                throw AccountError.accountChanged
-            }
-            try await body(account)
-            if self.account?.id == account.id { try await reloadLocalState(accountID: account.id) }
-        } catch {
-            report(error, operation: "change")
-            throw error
         }
     }
 

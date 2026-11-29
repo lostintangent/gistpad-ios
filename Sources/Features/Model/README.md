@@ -14,7 +14,7 @@ GistPadModel
   phase                           loading, signing in, refreshing, signing out, ready
   refreshFailure: Failure?        why the list couldn't read GitHub
   failure: Failure?               the one the app shows in an alert, titled with what didn't happen
-  state: LibraryState             the list, built from the cache and drafts
+  state: LibraryState             the list, built from four layers
   editors: [UUID: GistFileEditor] every file opened since launch
   opening: Opening?               the file on its way to the detail column
   activeEditor: GistFileEditor?   the file in the detail column, once nothing is opening
@@ -44,6 +44,20 @@ CommentsModel                     a gist's conversation
   keeps one per file opened since launch, so returning to a file keeps your
   place and your undo.
 
+## Four layers
+
+`projectLibrary` builds the list's rows, and `details(for:)` the open gist's
+header and menu, from four layers:
+
+- **The cache**, `GistCache`: GitHub's copy of your gists.
+- **Preferences**, in the account: pins and tags, as Supabase has them.
+- **Drafts**, on disk: your words that haven't published.
+- **`pending`**, in memory: the `PendingChange`s you've tapped that GitHub or
+  Supabase hasn't confirmed, applied in order so the latest wins.
+
+The first two are confirmed, and a refresh replaces only them, so it can't undo
+a tap. `perform` adds a pending change and drops it once it lands or is refused.
+
 ## One file per scenario
 
 | File | What it does |
@@ -56,7 +70,7 @@ CommentsModel                     a gist's conversation
 | `Refreshing.swift` | `refresh`, for the list and for the open file. |
 | `Conflicts.swift` | `resolveConflict`. |
 | `DailyNotes.swift` | `today`, and moving Today to a new day. |
-| `Changes.swift` | Changes that apply right away: preferences, star, archive, rename, add a file, delete and sign out. |
+| `Changes.swift` | Changes that apply right away: preferences, star, archive, rename, add a file, delete and sign out, one at a time in the order they arrive. `perform` shows a delete, pin, archive or star in the list and the open gist at once, and undoes it if GitHub refuses. |
 
 ## Publishing
 

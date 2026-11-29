@@ -46,16 +46,14 @@ extension GistActions {
                     let title = pinned
                         ? String(localized: "Couldn’t Pin “\(name())”")
                         : String(localized: "Couldn’t Unpin “\(name())”")
-                    model.run(titled: title) {
-                        try await model.updatePreferences([.setPinned(gistID: gistID, pinned: pinned)])
-                    }
+                    model.perform(.pin(gistID: gistID, pinned), titled: title)
                 }
                 actions.toggleStar = {
                     let starred = !fileEditor.details.isStarred
                     let title = starred
                         ? String(localized: "Couldn’t Star “\(name())”")
                         : String(localized: "Couldn’t Unstar “\(name())”")
-                    model.run(titled: title) { try await model.setStarred(starred, gistID: gistID) }
+                    model.perform(.star(gistID: gistID, starred), titled: title)
                 }
                 if fileEditor.details.isOwned {
                     actions.toggleArchive = {
@@ -78,9 +76,7 @@ extension GistActions {
             actions.delete = {
                 // Read at confirmation, so a file that published meanwhile deletes from GitHub.
                 guard let deletion = fileEditor.deletion else { return }
-                model.run(titled: String(localized: "Couldn’t Delete “\(name())”")) {
-                    try await model.delete(deletion)
-                }
+                model.perform(.delete(deletion), titled: String(localized: "Couldn’t Delete “\(name())”"))
             }
         }
         actions.find = {

@@ -106,8 +106,16 @@ final class Phone {
         try #require(model.deletion(forRow: id))
     }
 
+    /// Confirms a delete, as its row or its file's menu does, and waits for GitHub.
     func delete(_ deletion: Deletion) async throws {
-        try await model.delete(deletion)
+        model.perform(.delete(deletion), titled: "Couldn’t Delete")
+        await waitForChanges()
+        try #require(model.failure?.title != "Couldn’t Delete")
+    }
+
+    /// Waits for GitHub to finish every change you've tapped.
+    func waitForChanges() async {
+        for await pending in Observations({ self.model.pending }) where pending.isEmpty { return }
     }
 
     /// Deletes a row from the list, as its swipe action does.

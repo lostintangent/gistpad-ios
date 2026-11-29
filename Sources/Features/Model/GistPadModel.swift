@@ -25,7 +25,8 @@ public final class GistPadModel {
     public internal(set) var editors: [UUID: GistFileEditor] = [:]
     /// Autosave runs only while the app is in the foreground.
     public internal(set) var isForeground = false
-    var isApplying = false
+    /// The deletes, pins, archives and stars you tapped that GitHub or Supabase hasn't confirmed, in order.
+    var pending: [PendingChange] = []
 
     /// The gist each new gist or day published into, by draft, so deleting one you confirmed while it
     /// published removes it there too.
@@ -34,8 +35,8 @@ public final class GistPadModel {
     @ObservationIgnored let draftStore: GistFileDraftStore
     /// Where this iPhone remembers the file each account last had open.
     @ObservationIgnored let defaults: UserDefaults
-    @ObservationIgnored private var isWriting = false
-    @ObservationIgnored private var writers: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private let writes = SerialQueue()
+    @ObservationIgnored let changes = SerialQueue()
     @ObservationIgnored var libraryRequest = UUID()
     @ObservationIgnored var refreshedAt: Date?
     @ObservationIgnored var fileRequest = UUID()
@@ -101,16 +102,10 @@ public final class GistPadModel {
     /// Runs one write to GitHub or the drafts at a time, so a publish, a new day and a rename never
     /// interleave.
     func serially<Value>(_ write: () async throws -> Value) async throws -> Value {
-        if isWriting {
-            await withCheckedContinuation { writers.append($0) }
-        } else {
-            isWriting = true
+        try await writes.run {
+            try Task.checkCancellation()
+            return try await write()
         }
-        defer {
-            if writers.isEmpty { isWriting = false } else { writers.removeFirst().resume() }
-        }
-        try Task.checkCancellation()
-        return try await write()
     }
 
     func updateRow(for draft: GistFileDraft) {
@@ -156,7 +151,7 @@ public final class GistPadModel {
         guard let account else { return }
         let contents = Self.libraryContents(
             owned: gistCache?.owned ?? [], starred: gistCache?.starred ?? [],
-            account: account, drafts: drafts, cached: gistCache)
+            account: account, drafts: drafts, cached: gistCache, pending: applyingPending)
         state.replace(
             gists: contents.gists, tags: contents.tags, dailyNoteCount: contents.dailyNoteCount,
             known: gistCache != nil)
@@ -201,7 +196,7 @@ public final class GistPadModel {
                 title: title, filenames: [file.filename], filename: file.filename,
                 isDailyNote: file.gist?.isDailyNote ?? (file.draft?.newGistName == DailyNote.gistDescription))
         }
-        return GistDetails(
+        var details = GistDetails(
             title: title, filenames: Self.filenames(of: gist, drafts: drafts), filename: file.filename,
             isOwned: owns(gist),
             isPinned: account.preferences.pinnedGists.contains(gist.id),
@@ -209,11 +204,20 @@ public final class GistPadModel {
             isArchived: gist.isArchived, isDailyNote: gist.isDailyNote,
             commentCount: gist.isDailyNote ? nil : gist.commentCount,
             shareURL: file.isDeletedOnGitHub ? nil : gist.shareURL(filename: file.filename))
+        for change in pending {
+            switch change {
+            case .pin(gist.id, let pinned): details.isPinned = pinned
+            case .archive(gist.id, let archived): details.isArchived = archived
+            case .star(gist.id, let starred): details.isStarred = starred
+            default: break
+            }
+        }
+        return details
     }
 
     static func libraryContents(
         owned: [Gist], starred: [Gist], account: GistPadAccount, drafts: [GistFileDraft] = [],
-        cached: GistCache? = nil
+        cached: GistCache? = nil, pending: (GistItem) -> GistItem? = { $0 }
     )
         -> (gists: [GistItem], tags: [Tag], dailyNoteCount: Int?)
     {
@@ -281,6 +285,7 @@ public final class GistPadModel {
             updateLibraryContent(&item, text: draft.text)
             return item
         }
+        items = items.compactMap(pending)
         let hasIncompleteDaily = unique.values.contains {
             ownedIDs.contains($0.id) && $0.isDailyNote && $0.truncated == true
         }
@@ -302,5 +307,23 @@ public final class GistPadModel {
         logger.error(
             "Library \(operation, privacy: .public) failed: \(String(reflecting: type(of: error)), privacy: .public)"
         )
+    }
+}
+
+/// Runs work one at a time, in the order it arrives.
+final class SerialQueue {
+    private var isRunning = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func run<Value>(_ work: () async throws -> Value) async throws -> Value {
+        if isRunning {
+            await withCheckedContinuation { waiting.append($0) }
+        } else {
+            isRunning = true
+        }
+        defer {
+            if waiting.isEmpty { isRunning = false } else { waiting.removeFirst().resume() }
+        }
+        return try await work()
     }
 }

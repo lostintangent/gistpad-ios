@@ -8,7 +8,7 @@ extension GistPadModel {
         let title = archived
             ? String(localized: "Couldn’t Archive “\(name)”")
             : String(localized: "Couldn’t Unarchive “\(name)”")
-        run(titled: title) { try await self.setArchived(archived, gistID: gistID) }
+        perform(.archive(gistID: gistID, archived), titled: title)
         undoManager?.registerUndo(withTarget: self) { [weak undoManager] model in
             model.setArchived(!archived, gistID: gistID, name: name, undoManager: undoManager)
         }

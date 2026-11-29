@@ -44,9 +44,7 @@ extension LibraryActions {
             let title = item.isPinned
                 ? String(localized: "Couldn’t Unpin “\(name(item))”")
                 : String(localized: "Couldn’t Pin “\(name(item))”")
-            model.run(titled: title) {
-                try await model.updatePreferences([.setPinned(gistID: id, pinned: !item.isPinned)])
-            }
+            model.perform(.pin(gistID: id, !item.isPinned), titled: title)
         }
         actions.toggleArchive = { rowID in
             let item = row(rowID)
@@ -60,9 +58,7 @@ extension LibraryActions {
         }
         actions.delete = { rowID in
             guard let deletion = model.deletion(forRow: rowID) else { return }
-            model.run(titled: String(localized: "Couldn’t Delete “\(name(row(rowID)))”")) {
-                try await model.delete(deletion)
-            }
+            model.perform(.delete(deletion), titled: String(localized: "Couldn’t Delete “\(name(row(rowID)))”"))
         }
         self = actions
     }
