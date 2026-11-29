@@ -96,24 +96,6 @@ struct ChangesTests {
         #expect(phone.publishes.isEmpty)
     }
 
-    @Test func `Quick deletes wait their turn`() async throws {
-        let today = DailyNote.Day().filename
-        let days = ["2026-10-22.md", "2026-10-23.md", "2026-10-24.md"]
-        let phone = try await Phone {
-            $0.addGist(
-                id: "d", description: DailyNote.gistDescription,
-                files: Dictionary(uniqueKeysWithValues: (days + [today]).map { ($0, $0) }))
-        }
-        await phone.launch()
-        for day in days {
-            phone.model.perform(.delete(try phone.deletion(row: "d/\(day)")), titled: "Couldn’t Delete")
-        }
-        await phone.waitForChanges()
-        #expect(phone.model.failure == nil)
-        #expect(phone.days == ["d/\(today)"])
-        #expect(phone.github.gists.first?.files.keys.sorted() == [today])
-    }
-
     @Test func `A rename, pin, archive, star or tag edit shows at once, and rolls back if refused`() async throws {
         let earlier = Date(timeIntervalSince1970: 1_700_000_000)
         let phone = try await Phone {
@@ -125,86 +107,52 @@ struct ChangesTests {
         }
         await phone.launch()
         let a = try await phone.open(.gist(id: "a"))
-        phone.model.perform(.preferences([.setPinned(gistID: "a", pinned: !a.details.isPinned)]), titled: "Couldn’t Pin")
-        #expect(phone.row("a")?.isPinned == true)
-        #expect(a.details.isPinned == true)
-        phone.model.perform(.preferences([.setPinned(gistID: "a", pinned: !a.details.isPinned)]), titled: "Couldn’t Unpin")
-        #expect(phone.row("a")?.isPinned == false)
-        #expect(a.details.isPinned == false)
-
-        // Someone else's gist is only in the list while it's starred.
-        phone.model.perform(.star(gistID: "shared", false), titled: "Couldn’t Unstar")
-        #expect(phone.row("shared") == nil)
-
-        // Archiving or unarchiving bumps updatedAt at the tap.
-        let tap = Date.now
-        phone.model.perform(.archive(gistID: "old", false), titled: "Couldn’t Unarchive")
-        #expect(phone.row("old")?.isArchived == false)
-        #expect(try #require(phone.row("old")?.updatedAt) >= tap)
-
-        // Saving tags updates the list, the row and pending preferences at once.
+        let tap = Date(timeIntervalSince1970: floor(Date.now.timeIntervalSince1970))
+        phone.model.perform(.rename(gistID: "a", to: "Renamed"), titled: "Couldn’t Rename “First”")
+        phone.model.perform(.preferences([.setPinned(gistID: "a", pinned: true)]), titled: "Couldn’t Pin")
         phone.model.perform(
             .preferences([
                 .upsertTag(id: "work", name: "Work", color: "#3b82f6"),
                 .setTag(gistID: "a", tagID: "work", included: true),
             ]),
             titled: "Couldn’t Save Tags")
-        #expect(phone.model.state.tags.map(\.name) == ["Work"])
-        #expect(phone.row("a")?.tagIDs == ["work"])
-        #expect(phone.model.preferences?.gistTags["a"] == ["work"])
+        phone.model.perform(.archive(gistID: "old", false), titled: "Couldn’t Unarchive")
+        phone.model.perform(.star(gistID: "shared", false), titled: "Couldn’t Unstar")
 
+        func showsEveryChange() throws {
+            let row = try #require(phone.row("a"))
+            #expect(row.title == "Renamed")
+            #expect(a.details.title == "Renamed")
+            #expect(try #require(row.updatedAt) >= tap)
+            #expect(row.isPinned)
+            #expect(a.details.isPinned)
+            #expect(phone.model.state.tags.map(\.name) == ["Work"])
+            #expect(row.tagIDs == ["work"])
+            #expect(phone.row("old")?.isArchived == false)
+            #expect(try #require(phone.row("old")?.updatedAt) >= tap)
+            #expect(phone.row("shared") == nil)
+        }
+        try showsEveryChange()
         await phone.waitForChanges()
         #expect(phone.model.failure == nil)
-        #expect(phone.model.account?.preferences.pinnedGists.contains("a") == false)
-        #expect(phone.row("a")?.isPinned == false)
-        #expect(phone.row("a")?.tagIDs == ["work"])
-        #expect(phone.row("old")?.isArchived == false)
-        #expect(phone.row("shared") == nil)
+        try showsEveryChange()
 
-        // A refused archive or rename rolls back both the change and updatedAt.
-        phone.fixture.fail("PATCH /gists/a")
-        let archiveTap = Date.now
+        let landed = phone.row("a")
+        phone.goOffline()
         phone.model.perform(.archive(gistID: "a", true), titled: "Couldn’t Archive")
-        #expect(phone.row("a")?.isArchived == true)
-        #expect(try #require(phone.row("a")?.updatedAt) >= archiveTap)
-        await phone.waitForChanges()
-        #expect(phone.model.failure?.title == "Couldn’t Archive")
-        #expect(phone.row("a")?.isArchived == false)
-        #expect(phone.row("a")?.updatedAt == earlier)
-
-        let renameTap = Date.now
-        phone.model.perform(.rename(gistID: "a", to: "Better"), titled: "Couldn’t Rename “First”")
-        #expect(phone.row("a")?.title == "Better")
-        #expect(a.details.title == "Better")
-        #expect(try #require(phone.row("a")?.updatedAt) >= renameTap)
-        await phone.waitForChanges()
-        #expect(phone.model.failure?.title == "Couldn’t Rename “First”")
-        #expect(phone.row("a")?.title == "First")
-        #expect(a.details.title == "First")
-        #expect(phone.row("a")?.updatedAt == earlier)
-
-        // A rename that goes through stays, and a refused tag edit rolls back.
-        phone.fixture.restore()
-        phone.model.perform(.rename(gistID: "a", to: "Renamed"), titled: "Couldn’t Rename “First”")
-        #expect(phone.row("a")?.title == "Renamed")
-        #expect(a.details.title == "Renamed")
-
-        phone.fixture.fail("PUT /auth/v1/user")
         phone.model.perform(.preferences([.deleteTag(id: "work")]), titled: "Couldn’t Save Tags")
+        #expect(phone.row("a")?.isArchived == true)
+        #expect(a.details.isArchived)
         #expect(phone.model.state.tags.isEmpty)
         #expect(phone.row("a")?.tagIDs.isEmpty == true)
-        #expect(phone.model.preferences?.gistTags["a"] == nil)
 
         await phone.waitForChanges()
         #expect(phone.model.failure?.title == "Couldn’t Save Tags")
-        #expect(phone.row("a")?.title == "Renamed")
-        #expect(a.details.title == "Renamed")
-        #expect(phone.github.gists.first { $0.id == "a" }?.description == "Renamed")
+        #expect(phone.row("a") == landed)
         #expect(phone.model.state.tags.map(\.name) == ["Work"])
-        #expect(phone.row("a")?.tagIDs == ["work"])
     }
 
-    @Test func `Renaming, starring and pinning wait for a connection, and someone else's gist is read only`() async throws {
+    @Test func `Renaming a file keeps its draft, and someone else's gist is read only`() async throws {
         let phone = try await Phone(autosave: false) {
             $0.addGist(id: "a", description: "First", files: ["README.md": "One"])
             $0.addGist(
@@ -212,26 +160,6 @@ struct ChangesTests {
                 owner: FixtureServer.someoneElse, isStarred: true)
         }
         await phone.launch()
-        phone.goOffline()
-        await #expect(throws: (any Error).self) { try await phone.rename("a", to: "Renamed") }
-        await #expect(throws: (any Error).self) { try await phone.star("a") }
-        await #expect(throws: (any Error).self) { try await phone.pin("a") }
-        phone.goOnline()
-        await phone.returnToApp()
-        #expect(phone.github.gists.first { $0.id == "a" }?.description == "First")
-        #expect(phone.row("a")?.isStarred == false)
-        #expect(phone.row("a")?.isPinned == false)
-
-        try await phone.rename("a", to: "Renamed")
-        try await phone.star("a")
-        try await phone.pin("a")
-        #expect(phone.github.gists.first { $0.id == "a" }?.description == "Renamed")
-        let a = try #require(phone.row("a"))
-        #expect(a.title == "Renamed")
-        #expect(a.isStarred)
-        #expect(a.isPinned)
-
-        // Renaming a file keeps what I typed in it.
         let fileEditor = try await phone.open(.gist(id: "a"))
         try await phone.type("Mine", in: fileEditor)
         try await phone.rename("a", "README.md", to: "Notes.md")

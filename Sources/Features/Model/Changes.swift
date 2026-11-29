@@ -267,7 +267,7 @@ extension GistPadModel {
         }
         Task {
             defer {
-                if let index = pending.firstIndex(where: { $0 == entry }) { pending.remove(at: index) }
+                pending.removeAll { $0 == entry }
                 projectLibrary()
             }
             do {
@@ -445,7 +445,7 @@ extension GistFileEditor {
 }
 
 extension GistPadModel {
-    public static func validateTitle(_ title: String) throws {
+    private static func validateTitle(_ title: String) throws {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ChangeError.invalidTitle
         }

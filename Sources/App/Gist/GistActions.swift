@@ -130,7 +130,6 @@ extension RenameSheet {
             switch target.kind {
             case .title:
                 if let gistID = draft.gistID {
-                    try GistPadModel.validateTitle(value)
                     model.perform(
                         .rename(gistID: gistID, to: value),
                         titled: String(localized: "Couldn’t Rename “\(target.title)”"))

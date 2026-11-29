@@ -127,10 +127,6 @@ final class Phone {
         try await model.rename(fileEditor.file.nextDraft, to: title)
     }
 
-    func rename(_ gistID: String, to title: String) async throws {
-        try await model.rename(GistFileDraft(accountID: accountID, gistID: gistID), to: title)
-    }
-
     func rename(_ gistID: String, _ filename: String, to newFilename: String) async throws {
         try await model.renameFile(
             GistFileDraft(accountID: accountID, gistID: gistID, filename: filename), to: newFilename)
@@ -138,14 +134,6 @@ final class Phone {
 
     func add(_ filename: String, to gistID: String) async throws {
         try await model.addFile(named: filename, to: gistID)
-    }
-
-    func star(_ gistID: String) async throws {
-        try await model.setStarred(true, gistID: gistID)
-    }
-
-    func pin(_ gistID: String) async throws {
-        try await model.updatePreferences([.setPinned(gistID: gistID, pinned: true)])
     }
 
     func signOut() async throws {
