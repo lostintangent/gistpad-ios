@@ -8,7 +8,7 @@
   - **base** is GitHub's text when you started typing. A new gist or a new day has none.
   - **sent** is the text of a publish GitHub hasn't confirmed yet. Leaving the app publishes, and iOS can suspend GitHub's reply, so the next Publish recognizes sent as yours instead of calling it a conflict.
 - **Preferences** are your account's pins, tags and settings, kept in Supabase where the web reads them too.
-- **Pending change** is a delete, pin, archive or star you tapped that GitHub or Supabase hasn't confirmed yet. It's kept in memory, so quitting drops it.
+- **Pending change** is a delete, rename, pin, archive, star or tag edit you tapped that GitHub or Supabase hasn't confirmed yet. It's kept in memory, so quitting drops it.
 
 ## Rules
 
@@ -78,7 +78,7 @@
 
 ### Everything else
 - Title, star, archive, comments, adding or renaming a file, tags, pins and settings apply right away. They need a connection and are never drafted.
-- Delete, pin, archive and star show the moment you tap, as a pending change. They go out one at a time, in the order you made them, and one that's refused is undone.
+- Delete, renaming a published gist, pin, archive, star and tags show the moment you tap, as a pending change. They go out one at a time, in the order you made them, and one that's refused is undone.
 - A new file starts blank. A renamed file keeps its draft.
 - Someone else's gist is read-only, and refreshes like your own.
 

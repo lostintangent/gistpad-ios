@@ -34,12 +34,13 @@ public enum Deletion: Equatable, Sendable {
     }
 }
 
-/// A change the Library and the open gist show at once, before GitHub has it.
+/// A change the Library and the open gist show at once, before GitHub or Supabase has it.
 public enum PendingChange: Equatable, Sendable {
     case delete(Deletion)
-    case pin(gistID: String, Bool)
+    case rename(gistID: String, to: String)
     case archive(gistID: String, Bool)
     case star(gistID: String, Bool)
+    case preferences([GistPadPreferences.Change])
 }
 
 public enum ChangeError: Error, Equatable {
@@ -121,23 +122,11 @@ extension GistPadModel {
 
     /// Renames a file's gist: on GitHub once it has one, else the new gist you're writing.
     public func rename(_ draft: GistFileDraft, to title: String) async throws {
+        if let gistID = draft.gistID { return try await rename(gistID: gistID, to: title) }
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ChangeError.invalidTitle
         }
-        try await change { account in
-            if let gistID = draft.gistID {
-                // The gist's drafts on this iPhone take its new name too.
-                return try await update(
-                    try await serially {
-                        let (github, gist) = try await ownedGist(gistID, account: account)
-                        let local = try await unsentDrafts(gistID: gistID, accountID: account.id)
-                        let updated = try await github.updateDescription(title, gist: gist)
-                        for named in local where named.newGistName != nil {
-                            _ = try await draftStore.rename(named, newGistName: updated.description ?? "")
-                        }
-                        return updated
-                    })
-            }
+        try await change { _ in
             let renamed = try await serially {
                 guard try await draftStore.current(draft)?.sent == nil else {
                     throw ChangeError.publicationInProgress
@@ -146,6 +135,25 @@ extension GistPadModel {
             }
             present(GistFile(draft: renamed, gist: nil))
             try await editors[renamed.id]?.refreshMetadata()
+        }
+    }
+
+    func rename(gistID: String, to title: String) async throws {
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ChangeError.invalidTitle
+        }
+        try await change { account in
+            // The gist's drafts on this iPhone take its new name too.
+            try await update(
+                try await serially {
+                    let (github, gist) = try await ownedGist(gistID, account: account)
+                    let local = try await unsentDrafts(gistID: gistID, accountID: account.id)
+                    let updated = try await github.updateDescription(title, gist: gist)
+                    for named in local where named.newGistName != nil {
+                        _ = try await draftStore.rename(named, newGistName: updated.description ?? "")
+                    }
+                    return updated
+                })
         }
     }
 
@@ -269,10 +277,10 @@ extension GistPadModel {
             do {
                 switch change {
                 case .delete(let deletion): try await delete(deletion)
-                case .pin(let gistID, let pinned):
-                    try await updatePreferences([.setPinned(gistID: gistID, pinned: pinned)])
+                case .rename(let gistID, let title): try await rename(gistID: gistID, to: title)
                 case .archive(let gistID, let archived): try await setArchived(archived, gistID: gistID)
                 case .star(let gistID, let starred): try await setStarred(starred, gistID: gistID)
+                case .preferences(let changes): try await updatePreferences(changes)
                 }
                 // A list read that started before GitHub had the change would undo it.
                 supersedeRefresh()
@@ -296,9 +304,11 @@ extension GistPadModel {
             switch change {
             case .delete(let deletion):
                 if deletion.removes(row, publishedGistIDs: publishedGistIDs) { return nil }
-            case .pin(row.gistID, let pinned): row.isPinned = pinned
-            case .archive(row.gistID, let archived):
+            case .rename(row.gistID, let title):
                 // GitHub bumps updated_at on every description edit, so the row lands in its final spot once.
+                row.title = title
+                row.updatedAt = at
+            case .archive(row.gistID, let archived):
                 row.isArchived = archived
                 row.updatedAt = at
             case .star(row.gistID, let starred):

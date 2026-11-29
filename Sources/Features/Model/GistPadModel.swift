@@ -25,7 +25,7 @@ public final class GistPadModel {
     public internal(set) var editors: [UUID: GistFileEditor] = [:]
     /// Autosave runs only while the app is in the foreground.
     public internal(set) var isForeground = false
-    /// The deletes, pins, archives and stars you tapped that GitHub or Supabase hasn't confirmed, in order.
+    /// The deletes, renames, pins, archives, stars and tag edits you tapped that GitHub or Supabase hasn't confirmed, in order.
     var pending: [(change: PendingChange, at: Date)] = []
 
     /// The gist each new gist or day published into, by draft, so deleting one you confirmed while it
@@ -147,11 +147,20 @@ public final class GistPadModel {
         updateToday()
     }
 
+    /// The account's preferences, with any pending pin or tag changes applied in order.
+    public var preferences: GistPadPreferences? {
+        guard let account else { return nil }
+        let changes = pending.flatMap { entry -> [GistPadPreferences.Change] in
+            if case .preferences(let changes) = entry.change { changes } else { [] }
+        }
+        return changes.isEmpty ? account.preferences : account.preferences.applying(changes)
+    }
+
     func projectLibrary() {
-        guard let account else { return }
+        guard let preferences else { return }
         let contents = Self.libraryContents(
             owned: gistCache?.owned ?? [], starred: gistCache?.starred ?? [],
-            account: account, drafts: drafts, cached: gistCache, pending: applyingPending)
+            preferences: preferences, drafts: drafts, cached: gistCache, pending: applyingPending)
         state.replace(
             gists: contents.gists, tags: contents.tags, dailyNoteCount: contents.dailyNoteCount,
             known: gistCache != nil)
@@ -191,7 +200,7 @@ public final class GistPadModel {
             file.gist?.displayName
             ?? file.draft?.newGistName
             ?? String(localized: "Untitled")
-        guard let gist = file.gist, let account, account.id == file.accountID else {
+        guard let gist = file.gist, let account, account.id == file.accountID, let preferences else {
             return GistDetails(
                 title: title, filenames: [file.filename], filename: file.filename,
                 isDailyNote: file.gist?.isDailyNote ?? (file.draft?.newGistName == DailyNote.gistDescription))
@@ -199,14 +208,14 @@ public final class GistPadModel {
         var details = GistDetails(
             title: title, filenames: Self.filenames(of: gist, drafts: drafts), filename: file.filename,
             isOwned: owns(gist),
-            isPinned: account.preferences.pinnedGists.contains(gist.id),
+            isPinned: preferences.pinnedGists.contains(gist.id),
             isStarred: gistCache?.starred.contains(where: { $0.id == gist.id }) ?? false,
             isArchived: gist.isArchived, isDailyNote: gist.isDailyNote,
             commentCount: gist.isDailyNote ? nil : gist.commentCount,
             shareURL: file.isDeletedOnGitHub ? nil : gist.shareURL(filename: file.filename))
         for (change, _) in pending {
             switch change {
-            case .pin(gist.id, let pinned): details.isPinned = pinned
+            case .rename(gist.id, let title): details.title = title
             case .archive(gist.id, let archived): details.isArchived = archived
             case .star(gist.id, let starred): details.isStarred = starred
             default: break
@@ -216,7 +225,7 @@ public final class GistPadModel {
     }
 
     static func libraryContents(
-        owned: [Gist], starred: [Gist], account: GistPadAccount, drafts: [GistFileDraft] = [],
+        owned: [Gist], starred: [Gist], preferences: GistPadPreferences, drafts: [GistFileDraft] = [],
         cached: GistCache? = nil, pending: (GistItem) -> GistItem? = { $0 }
     )
         -> (gists: [GistItem], tags: [Tag], dailyNoteCount: Int?)
@@ -228,7 +237,6 @@ public final class GistPadModel {
             if let existing = unique[gist.id], existing.updatedAt > gist.updatedAt { continue }
             unique[gist.id] = gist
         }
-        let preferences = account.preferences
         var items = unique.values.flatMap { gist -> [GistItem] in
             let gistDrafts = drafts.filter { $0.gistID == gist.id }
             let fileCount = filenames(of: gist, drafts: gistDrafts).count

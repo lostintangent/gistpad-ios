@@ -45,6 +45,16 @@ public struct GistPadPreferences: Equatable, Sendable {
     public func tagNames(gistID: String) -> [String] {
         (gistTags[gistID] ?? []).compactMap { tagMetadata[$0]?.objectValue?["name"]?.stringValue }
     }
+
+    /// These preferences with `changes` applied, skipping any whose stored shape is unexpected.
+    public func applying(_ changes: [Change]) -> GistPadPreferences {
+        var metadata = metadata
+        for change in changes {
+            guard let values = try? change.changes(in: metadata) else { continue }
+            metadata.merge(values) { _, new in new }
+        }
+        return GistPadPreferences(metadata: metadata)
+    }
 }
 
 public enum PreferenceError: Error, Equatable, Sendable {

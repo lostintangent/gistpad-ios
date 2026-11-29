@@ -70,7 +70,7 @@ a tap. `perform` adds a pending change and drops it once it lands or is refused.
 | `Refreshing.swift` | `refresh`, for the list and for the open file. |
 | `Conflicts.swift` | `resolveConflict`. |
 | `DailyNotes.swift` | `today`, and moving Today to a new day. |
-| `Changes.swift` | Changes that apply right away: preferences, star, archive, rename, add a file, delete and sign out, one at a time in the order they arrive. `perform` shows a delete, pin, archive or star in the list and the open gist at once, and undoes it if GitHub refuses. |
+| `Changes.swift` | Changes that apply right away: preferences, star, archive, rename, add a file, delete and sign out, one at a time in the order they arrive. `perform` shows a delete, rename, pin, archive, star or tag edit in the list and the open gist at once, and undoes it if GitHub or Supabase refuses. |
 
 ## Publishing
 
