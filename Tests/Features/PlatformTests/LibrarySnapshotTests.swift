@@ -10,6 +10,8 @@ struct LibrarySnapshotTests {
         let daily = try gist(
             "daily", DailyNote.gistDescription, updated: "2026-10-24T09:00:00Z",
             filename: DailyNote.filename())
+        let page = try gist(
+            "page", "Spring launch review", updated: "2026-10-24T08:30:00Z", filename: "review.html")
         let archived = try gist("archived", "Old plans [Archived]", updated: "2026-10-24T08:00:00Z")
         let starred = try gist("starred", "Someone else's gist", updated: "2026-10-24T07:00:00Z")
         let edited = try gist("edited", "Edited on the phone", updated: "2026-10-19T00:00:00Z")
@@ -34,7 +36,7 @@ struct LibrarySnapshotTests {
                     "gistTags": .object([edited.id: .array([.string("work")])])
                 ])),
             cache: GistCache(
-                accountID: account, owned: [daily, archived, edited, older, opened],
+                accountID: account, owned: [daily, page, archived, edited, older, opened],
                 starred: [starred]),
             drafts: [typed, started, unpublishedDay])
 
@@ -53,11 +55,14 @@ struct LibrarySnapshotTests {
         let source = "---\nprivate: a distracting instruction\n---\n\n# Ranked\nVagabond is first.\n"
         let manga = try gist(
             "manga", "Manga reading list", updated: "2026-10-24T09:00:00Z",
-            files: ["README.md": source, "Calendars.md": "# Release dates\n"])
+            files: ["README.md": source, "Calendars.md": "# Release dates\n", "preview.html": "<h1>Ranked</h1>\n"])
         let store = try GistFileDraftStore.open(inMemory: true)
         let edited = try await store.save(
             GistFileDraft(accountID: account, gist: manga, filename: "README.md", text: source),
             text: source + "Second favorite: Pluto.\n", github: nil)
+        let editedPage = try await store.save(
+            GistFileDraft(accountID: account, gist: manga, filename: "preview.html", text: "<h1>Ranked</h1>\n"),
+            text: "<h1>Updated</h1>\n", github: nil)
         let unpublishedFile = try await store.save(
             GistFileDraft(accountID: account, gistID: manga.id, filename: "Next.md"),
             text: "# Tomorrow\n", github: nil)
@@ -65,7 +70,7 @@ struct LibrarySnapshotTests {
         let snapshot = LibrarySnapshot(
             account: GistPadAccount(id: account, github: FixtureServer.you, preferences: GistPadPreferences(metadata: [:])),
             cache: GistCache(accountID: account, owned: [manga], starred: []),
-            drafts: [edited, unpublishedFile])
+            drafts: [edited, editedPage, unpublishedFile])
 
         #expect(snapshot.files.count == 3)
         #expect(snapshot.recents.map(\.title) == ["Manga reading list"])
@@ -145,7 +150,7 @@ struct LibrarySnapshotTests {
             "public": false, "owner": ["id": 42, "login": "synthetic"],
             "updated_at": updated, "created_at": "2026-10-01T00:00:00Z",
             "files": Dictionary(uniqueKeysWithValues: files.map { name, text in
-                (name, ["filename": name, "language": "Markdown", "content": text])
+                (name, ["filename": name, "content": text])
             }),
             "history": [["version": "1"]]
         ]
