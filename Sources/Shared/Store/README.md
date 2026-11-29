@@ -52,11 +52,12 @@ can still race.
 
 ## GitHub
 
-`GitHubClient` lists owned and starred gists with the web's filters, which keep
-gists of Markdown and HTML pages, reads files, creates secret gists, and sends
-targeted file changes: content, rename and delete. Stars use GitHub's star API,
-and archiving adds the web's ` [Archived]` suffix to the description. It also
-reads and writes gist comments.
+`GitHubClient` lists a gist, owned or starred, when every file is a note or page
+or something they embed, judged by filename alone as the web does: `.md`,
+`.html` or `.htm`, `.tldraw`, and an owned `.png`. It reads files, creates
+secret gists, and sends targeted file changes: content, rename and delete. Stars
+use GitHub's star API, and archiving adds the web's ` [Archived]` suffix to the
+description. It also reads and writes gist comments.
 Source bytes stay exact. GitHub can't store an empty file, so the web saves an
 invisible plus (U+2064) instead, and only this boundary knows it: decoding a
 `Gist.File` or a raw download drops it, sending text adds it, and `hasSize(of:)`

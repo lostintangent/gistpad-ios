@@ -25,7 +25,7 @@ private func dailyData() throws -> Data {
         let cache = { (truncated: Bool) in
             var object = try #require(try JSONSerialization.jsonObject(with: dailyData()) as? [String: Any])
             object["files"] = [day.filename: [
-                "filename": day.filename, "language": "Markdown", "content": "- [ ] Partial", "truncated": truncated]]
+                "filename": day.filename, "content": "- [ ] Partial", "truncated": truncated]]
             return GistCache(
                 accountID: UUID(), owned: [try decodeGist(JSONSerialization.data(withJSONObject: object))])
         }

@@ -5,10 +5,12 @@ import Testing
 func gistData(
     id: String = "abc123", content: String = "base", description: String = "Note",
     owner: Int64 = 42, revision: String = "revision1",
-    filename: String = "README.md", language: String = "Markdown", alongside: [String] = [],
+    filename: String = "README.md", language: String? = nil, alongside: [String] = [],
     truncated: Bool = false
 ) throws -> Data {
-    var files: [String: Any] = [filename: ["filename": filename, "language": language, "content": content]]
+    var file: [String: Any] = ["filename": filename, "content": content]
+    file["language"] = language
+    var files: [String: Any] = [filename: file]
     for other in alongside { files[other] = ["filename": other] }
     return try JSONSerialization.data(withJSONObject: [
         "id": id, "description": description,

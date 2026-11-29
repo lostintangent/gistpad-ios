@@ -46,7 +46,7 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     public var markdownFilenames: [String] { files.keys.filter { $0.hasSuffix(".md") }.sorted() }
     /// The files GistPad opens: Markdown, and the HTML pages agents write.
     public var documentFilenames: [String] {
-        files.keys.filter { $0.hasSuffix(".md") || Gist.File.isHTML($0) }.sorted()
+        files.keys.filter(Gist.File.isDocument).sorted()
     }
     /// The file the web opens: the Markdown default, else `index.html` or `index.htm`, else any page.
     public var defaultFilename: String? {
@@ -84,10 +84,10 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     private static let unreserved = CharacterSet(
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
+    /// The web's list keeps a gist of notes, pages and what they embed, judged by filename alone.
     func matchesWebDocumentFilter(allowImages: Bool) -> Bool {
-        files.values.allSatisfy {
-            $0.language == "Markdown" || Gist.File.isHTML($0.filename) || $0.filename.hasSuffix(".tldraw")
-                || (allowImages && $0.filename.hasSuffix(".png"))
+        files.keys.allSatisfy {
+            Gist.File.isDocument($0) || $0.hasSuffix(".tldraw") || (allowImages && $0.hasSuffix(".png"))
         }
     }
 }
@@ -96,14 +96,13 @@ extension Gist {
     /// GitHub's data for one file in a gist. It never holds your edits.
     public struct File: Codable, Equatable, Sendable {
         public internal(set) var filename: String
-        public internal(set) var language: String?
         public internal(set) var content: String?
         public internal(set) var truncated: Bool?
         public internal(set) var rawURL: URL?
         public internal(set) var size: Int?
 
         enum CodingKeys: String, CodingKey {
-            case filename, language, content, truncated, size
+            case filename, content, truncated, size
             case rawURL = "raw_url"
         }
     }
@@ -152,7 +151,6 @@ extension Gist.File {
     public init(from decoder: any Decoder) throws {
         let file = try decoder.container(keyedBy: CodingKeys.self)
         filename = try file.decode(String.self, forKey: .filename)
-        language = try file.decodeIfPresent(String.self, forKey: .language)
         content = try file.decodeIfPresent(String.self, forKey: .content).map(Self.decodeContent)
         truncated = try file.decodeIfPresent(Bool.self, forKey: .truncated)
         rawURL = try file.decodeIfPresent(URL.self, forKey: .rawURL)
@@ -166,6 +164,11 @@ extension Gist.File {
 
     public static func displayName(_ filename: String) -> String {
         filename.replacing(/\.(?:md|html?)$/.ignoresCase(), with: "")
+    }
+
+    /// Whether GistPad opens `filename`: a Markdown note or an HTML page.
+    public static func isDocument(_ filename: String) -> Bool {
+        filename.hasSuffix(".md") || isHTML(filename)
     }
 
     /// Whether `filename` is an HTML page, which the web knows by its name alone.

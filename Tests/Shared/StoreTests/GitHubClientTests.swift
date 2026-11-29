@@ -19,10 +19,11 @@ import Testing
             }
             let gists = try [
                 gistData(),
-                gistData(id: "def456", filename: "photo.png", language: ""),
-                gistData(id: "page1", filename: "Launch.HTML", language: "HTML"),
-                gistData(id: "page2", filename: "index.htm", language: "HTML"),
-                gistData(id: "app", filename: "index.html", language: "HTML", alongside: ["app.js"]),
+                gistData(id: "def456", filename: "photo.png"),
+                gistData(id: "page1", filename: "Launch.HTML"),
+                gistData(id: "page2", filename: "index.htm"),
+                gistData(id: "app", filename: "index.html", alongside: ["app.js"]),
+                gistData(id: "old", filename: "notes.markdown", language: "Markdown"),
             ]
             let list = Data("[".utf8) + Data(gists.joined(separator: Data(",".utf8))) + Data("]".utf8)
             return FixtureServer.Response(
@@ -30,8 +31,9 @@ import Testing
                 data: list)
         }.session
         let client = GitHubClient(session: session) { "fake" }
-        #expect(try await client.listGists().count == 4)
-        #expect(try await client.listStarredGists().count == 3)
+        let listed = { (gists: [Gist]) in Set(gists.map(\.id)) }
+        #expect(try await listed(client.listGists()) == ["abc123", "def456", "page1", "page2"])
+        #expect(try await listed(client.listStarredGists()) == ["abc123", "page1", "page2"])
         #expect(try await client.listGists().count == 4)
         #expect(count.withLock { $0 } == 6)
     }
@@ -160,7 +162,7 @@ private func rawGist(
     content: String? = nil, url: String = "https://gist.githubusercontent.com/test/abc123/raw/README.md"
 ) throws -> Gist {
     var object = try #require(try JSONSerialization.jsonObject(with: gistData()) as? [String: Any])
-    var file: [String: Any] = ["filename": "README.md", "language": "Markdown", "truncated": true, "raw_url": url]
+    var file: [String: Any] = ["filename": "README.md", "truncated": true, "raw_url": url]
     file["content"] = content
     object["files"] = ["README.md": file]
     return try decodeGist(JSONSerialization.data(withJSONObject: object))

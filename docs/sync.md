@@ -18,6 +18,7 @@
 - Typing creates a draft, and it's deleted once GitHub has its text.
 - Only Publish writes a file's text to GitHub.
 - Cache and drafts belong to the signed-in account.
+- The list holds your gists and the ones you starred when every file is a note, a page or something they embed. Like gistpad.dev since `b8647ca`, it judges by filename alone: `.md`, `.html` or `.htm`, `.tldraw`, and `.png` in your own gists.
 
 ## Verbs
 

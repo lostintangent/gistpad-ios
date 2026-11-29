@@ -309,7 +309,7 @@ private extension FixtureServer.State {
 private extension Gist.File {
     static func fixture(_ filename: String, content: String) -> Gist.File {
         Gist.File(
-            filename: filename, language: filename.hasSuffix(".md") ? "Markdown" : nil, content: content,
+            filename: filename, content: content,
             truncated: false, rawURL: nil, size: content.utf8.count)
     }
 }
