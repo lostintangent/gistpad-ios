@@ -174,11 +174,13 @@ public struct GistScreen<Source: View, Preview: View>: View {
                     if let tags = actions.tags {
                         Button(String(localized: "Tags", bundle: .module), systemImage: "tag", action: tags)
                     }
-                    Button(
-                        String(localized: "Intelligence", bundle: .module),
-                        systemImage: "sparkles", action: actions.intelligence
-                    )
-                    .accessibilityIdentifier("note-intelligence")
+                    if let intelligence = actions.intelligence {
+                        Button(
+                            String(localized: "Intelligence", bundle: .module),
+                            systemImage: "sparkles", action: intelligence
+                        )
+                        .accessibilityIdentifier("note-intelligence")
+                    }
                     if gist.isOwned {
                         Button(String(localized: "Find and Replace", bundle: .module), systemImage: "text.magnifyingglass", action: actions.find)
                     }

@@ -436,7 +436,7 @@ struct RootView: View {
             switch fixtureSheet {
             case .settings: sheet = .settings
             case .tags: actions.tags?()
-            case .intelligence: actions.intelligence()
+            case .intelligence: actions.intelligence?()
             case .comments: actions.comments?()
             case .today: break
             }

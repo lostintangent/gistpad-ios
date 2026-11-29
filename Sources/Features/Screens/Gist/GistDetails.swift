@@ -80,7 +80,7 @@ public struct GistActions {
     public var reconnect: () -> Void = {}
     public var reviewChanges: () -> Void = {}
     public var find: () -> Void = {}
-    public var intelligence: () -> Void = {}
+    public var intelligence: (() -> Void)?
     public var comments: (() -> Void)?
     public var tags: (() -> Void)?
     public var rename: (() -> Void)?
