@@ -2,8 +2,9 @@
 import SwiftUI
 import WebKit
 
-/// An HTML document, sandboxed the way gistpad.dev shows one: its scripts don't run, its forms don't
-/// submit, a fragment link scrolls the page and a web or mail link opens through `openURL`.
+/// An HTML document, sandboxed the way gistpad.dev shows one: its scripts run in an opaque origin
+/// with no persistent storage, popups or dialogs, its forms don't submit, a fragment link scrolls
+/// the page and a web or mail link opens through `openURL`.
 public struct HTMLPreviewView: View {
     private let html: String
     @State private var links: Links
@@ -14,7 +15,6 @@ public struct HTMLPreviewView: View {
         self.html = html
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = .nonPersistent()
-        configuration.defaultNavigationPreferences.allowsContentJavaScript = false
         let links = Links()
         _links = State(initialValue: links)
         _page = State(initialValue: WebPage(configuration: configuration, navigationDecider: links))
@@ -40,7 +40,7 @@ public struct HTMLPreviewView: View {
 }
 
 /// Lets the page load and follow its own fragments, hands web and mail links to `openURL`, and stops
-/// everything else, such as a refresh, a frame or another scheme.
+/// everything else, such as a script navigation, a refresh, a frame or another scheme.
 private final class Links: WebPage.NavigationDeciding {
     var openURL: OpenURLAction?
 
