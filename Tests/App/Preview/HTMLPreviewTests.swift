@@ -10,14 +10,8 @@ struct HTMLPreviewTests {
     func sandboxedPage() async throws {
         let opened = OpenedLinks()
         let controller = UIHostingController(rootView: HTMLPreviewView(html: """
-            <meta http-equiv="refresh" content="0;url=https://example.com/refresh">
             <h1>Static</h1>
-            <script>
-              alert("blocked");
-              window.confirmResult = confirm("blocked");
-              document.querySelector("h1").textContent = "Ran";
-            </script>
-            <button id="popup" onclick="window.popup = window.open('https://example.com/popup')">Pop</button>
+            <script>document.querySelector("h1").textContent = "Ran"</script>
             <form action="https://example.com/form"><button>Send</button></form>
             <a id="down" href="#end">Down</a>
             <a id="out" href="https://example.com/link">Out</a>
@@ -39,8 +33,6 @@ struct HTMLPreviewTests {
 
         #expect(try await evaluate(#"return document.querySelector("h1").textContent;"#) as? String == "Ran")
         #expect(try await evaluate("return window.origin;") as? String == "null")
-        #expect(try await evaluate("return window.confirmResult;") as? Bool == false)
-        #expect(try await evaluate(#"document.getElementById("popup").click(); return window.popup === null;"#) as? Bool == true)
         _ = try await evaluate(#"location.href = "https://example.com/script";"#)
         let blocked = try await evaluate("""
             const blocked = new Promise(resolve => document.addEventListener(

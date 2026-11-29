@@ -39,8 +39,8 @@ public struct HTMLPreviewView: View {
     }
 }
 
-/// Lets the page load and follow its own fragments, hands web and mail links to `openURL`, and stops
-/// everything else, such as a script navigation, a refresh, a frame or another scheme.
+/// Allows `about:blank` and its fragments, hands web and mail links to `openURL`, and stops
+/// everything else.
 private final class Links: WebPage.NavigationDeciding {
     var openURL: OpenURLAction?
 
@@ -48,17 +48,11 @@ private final class Links: WebPage.NavigationDeciding {
         for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences
     ) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
-        switch action.navigationType {
-        case .other where url.absoluteString == "about:blank":
-            return .allow
-        case .linkActivated where url.absoluteString.hasPrefix("about:blank#"):
-            return .allow
-        case .linkActivated where ["http", "https", "mailto"].contains(url.scheme):
+        if url.absoluteString.hasPrefix("about:blank") { return .allow }
+        if action.navigationType == .linkActivated, ["http", "https", "mailto"].contains(url.scheme) {
             openURL?(url)
-            return .cancel
-        default:
-            return .cancel
         }
+        return .cancel
     }
 }
 #endif
