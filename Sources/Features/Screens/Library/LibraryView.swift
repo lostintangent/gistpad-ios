@@ -467,9 +467,10 @@ public struct LibraryView: View {
         .deleteDisabled(!gist.isOwned)
     }
 
-    /// Waits for a row's swipe to finish closing before moving it to another section, so UIKit
-    /// animates the move instead of freezing the cell while the swipe resets. Runs at once when
-    /// triggered without an open swipe, such as from VoiceOver.
+    // Platform gap: List freezes a swiped cell in place if it moves to another section while its
+    // swipe is still resetting. Remove this deferral, swipedRows and afterSwipe when a swipe
+    // action can move its row cleanly without waiting for onPresentationChanged(false). Actions
+    // triggered without an open swipe, such as from VoiceOver, run at once.
     private func performAfterSwipe(_ rowID: String, _ action: @escaping () -> Void) {
         if swipedRows.contains(rowID) {
             afterSwipe[rowID] = action
