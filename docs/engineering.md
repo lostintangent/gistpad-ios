@@ -35,7 +35,7 @@ Every module uses one word for each of these, and the UI's words follow design.m
 | Account | A signed-in GitHub identity and its preferences | `GistPadAccount` |
 | Preferences | The account's settings, synced through Supabase metadata | `GistPadPreferences` |
 | Gist | A GitHub gist | `Gist` |
-| File | One Markdown file in a gist | `GistFile` |
+| File | One Markdown note or HTML page in a gist, the files GistPad opens | `GistFile` |
 | Draft | This iPhone's saved copy of a file, waiting to publish | `GistFileDraft` |
 | Daily note | A dated file in the daily gist | `DailyNote` |
 | Library | Your gists, as the list shows them | `LibraryState` |
