@@ -22,6 +22,7 @@ public struct RenameSheet: View {
     }
 
     private var isFilename: Bool { kind != .title }
+    private var isBlank: Bool { value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private var heading: String {
         switch kind {
@@ -66,7 +67,7 @@ public struct RenameSheet: View {
                         ProgressView()
                     } else {
                         Button(role: .confirm, action: commit)
-                            .disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(isBlank)
                     }
                 }
             }
@@ -77,7 +78,7 @@ public struct RenameSheet: View {
     }
 
     private func commit() {
-        guard !isSaving else { return }
+        guard !isSaving, !isBlank else { return }
         isSaving = true
         Task {
             defer { isSaving = false }
