@@ -147,7 +147,15 @@ public struct LibraryView: View {
         .scrollDismissesKeyboard(.immediately)
         .environment(\.defaultMinListRowHeight, 44)
         .accessibilityIdentifier("library-list")
-        .animation(reduceMotion ? nil : .default, value: state.matchingGists.map(\.id))
+        .animation(reduceMotion ? nil : .default, value: listedRows)
+    }
+
+    /// Each section's rows, so a row animates when it arrives, leaves or changes section, such
+    /// as on a pin, but not while you type in it.
+    private var listedRows: [[String]] {
+        [pinnedGists.map(\.id)]
+            + state.dateSections(calendar: calendar).map { $0.gists.map(\.id) }
+            + displayedSections.map { state.matchingGists(in: $0).map(\.id) }
     }
 
     /// The sidebar highlights the open gist. Compact lists push it instead, and losing a
