@@ -93,17 +93,18 @@ final class CommentsState {
             showsInlineComments: showsInlineComments)
     }
 
-    /// Follows the open file, loading its comments when passages show inline.
+    /// Follows the open file, loading its comments when its passages show inline.
     func track(_ fileEditor: GistFileEditor) async {
         guard isReady(for: fileEditor.file) else { return }
         activate(fileEditor)
-        guard showsInlineComments else { return }
+        guard showsInlineComments, !fileEditor.file.isHTML else { return }
         await prepare()?.refresh()
     }
 
-    /// The file's comments, or nil when it can't have any.
+    /// The file's comments, or nil when it can't have any. A page shows no passages, as on gistpad.dev,
+    /// though its gist's conversation still opens.
     func documentComments(for fileEditor: GistFileEditor) -> DocumentComments? {
-        guard Self.supports(fileEditor.file) else { return nil }
+        guard Self.supports(fileEditor.file), !fileEditor.file.isHTML else { return nil }
         guard matches(fileEditor.file), let model else { return DocumentComments() }
         return DocumentComments(
             quotes: model.threads.compactMap(\.quotedPassage), selectedThreadID: selectedThreadID,
