@@ -88,4 +88,23 @@ struct OpeningTests {
         #expect(onItsWay.commentCount == landed.commentCount)
         #expect(onItsWay.title == landed.title)
     }
+
+    @Test func `An agent's page opens as plain source beside the gist's notes, and at once the next time`() async throws {
+        let phone = try await Phone {
+            $0.addGist(id: "page", description: "Launch review", files: ["review.html": "<h1>Launch</h1>"])
+            $0.addGist(id: "both", description: "Notes", files: ["README.md": "Notes", "index.html": "<p>Page</p>"])
+        }
+        await phone.launch()
+        #expect(Set(phone.rows.map(\.id)) == ["page", "both"])
+        let page = try await phone.open(row: "page")
+        #expect(page.file.isHTML && page.editor.isPlainText && page.details.filenames == ["review.html"])
+        let notes = try await phone.open(row: "both")
+        #expect(!notes.editor.isPlainText && notes.details.filenames == ["README.md", "index.html"])
+
+        let requests = phone.github.requests
+        phone.model.open(rowID: "page")
+        #expect(phone.model.opening == nil)
+        #expect(phone.onScreen == "<h1>Launch</h1>")
+        #expect(phone.github.requests == requests)
+    }
 }

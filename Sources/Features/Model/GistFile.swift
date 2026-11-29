@@ -22,13 +22,7 @@ public struct GistFile: Equatable, Sendable, Identifiable {
     /// A new gist, a new day or an empty file, which opens for writing.
     public var isNew: Bool { (draft?.base ?? published) == nil || text.isEmpty }
     /// A page an agent wrote, which edits as plain source and reads as a web page.
-    public var isHTML: Bool { Self.isHTML(filename) }
-
-    /// As on the web, a filename alone says whether a file is a page.
-    public static func isHTML(_ filename: String) -> Bool {
-        let filename = filename.lowercased()
-        return filename.hasSuffix(".html") || filename.hasSuffix(".htm")
-    }
+    public var isHTML: Bool { Gist.File.isHTML(filename) }
 
     /// The draft your next keystroke saves: yours, or one starting from GitHub's text.
     public var nextDraft: GistFileDraft {

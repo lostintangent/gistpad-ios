@@ -282,7 +282,7 @@ struct RootView: View {
     /// brings the bar in with it. Only the content waits for the file.
     private func gistScreen(_ details: GistDetails) -> some View {
         let showsComments = comments.isPresented && active.map { comments.matches($0.file) } == true
-        let isHTML = GistFile.isHTML(details.filename)
+        let isHTML = Gist.File.isHTML(details.filename)
         let mode = Binding(
             get: {
                 if showsComments { return comments.fileMode }

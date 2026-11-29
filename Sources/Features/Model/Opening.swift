@@ -72,12 +72,13 @@ extension GistPadModel {
             selectedFilename = filename
         } else if let gist {
             guard gist.truncated != true || gist.isDailyNote else { return nil }
-            selectedFilename = gist.isDailyNote ? DailyNote.filename() : gist.defaultMarkdownFilename
+            selectedFilename = gist.isDailyNote ? DailyNote.filename() : gist.defaultFilename
         } else {
             let candidates = drafts.filter { $0.gistID == gistID }
             selectedFilename = candidates.count == 1 ? candidates.first?.filename : nil
         }
-        guard let selectedFilename, selectedFilename.hasSuffix(".md") else { return nil }
+        guard let selectedFilename, selectedFilename.hasSuffix(".md") || Gist.File.isHTML(selectedFilename)
+        else { return nil }
         if let draft = drafts.first(where: {
             $0.accountID == account.id && $0.gistID == gistID && $0.filename == selectedFilename
         }) {
@@ -123,10 +124,10 @@ extension GistPadModel {
         let isDailyNote = isToday || row?.isDailyNote == true || gist?.isDailyNote == true
         let shown =
             filename ?? row?.filename
-            ?? (isDailyNote ? DailyNote.filename() : gist?.defaultMarkdownFilename) ?? ""
+            ?? (isDailyNote ? DailyNote.filename() : gist?.defaultFilename) ?? ""
         let details = GistDetails(
             title: row?.title ?? name ?? gist?.displayName ?? String(localized: "Gist"),
-            filenames: Set((gist?.markdownFilenames ?? []) + [shown]).sorted(), filename: shown,
+            filenames: Set((gist?.documentFilenames ?? []) + [shown]).sorted(), filename: shown,
             isOwned: row?.isOwned ?? gist.map(owns) ?? true,
             isPinned: row?.isPinned ?? false, isStarred: row?.isStarred ?? false,
             isArchived: row?.isArchived ?? false, isDailyNote: isDailyNote,
@@ -205,14 +206,14 @@ extension GistPadModel {
         case .gist(let id, let filename):
             if let cached = cachedFile(gistID: id, filename: filename) { return cached }
             let gist = try await gist(id: id, accountID: account.id)
-            let filenames = gist.markdownFilenames
+            let filenames = gist.documentFilenames
             let selected: String? =
                 if let filename {
                     filenames.contains(filename) ? filename : nil
                 } else if gist.isDailyNote {
                     filenames.first { $0 == DailyNote.filename() }
                 } else {
-                    gist.defaultMarkdownFilename
+                    gist.defaultFilename
                 }
             guard let selected else { throw GitHubError.missingFile }
             guard let text = try await text(of: selected, in: gist, accountID: account.id) else {

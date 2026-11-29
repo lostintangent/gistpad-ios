@@ -113,7 +113,7 @@ public final class GistPadModel {
         let isDaily = gist?.isDailyNote == true
             || draft.newGistName == DailyNote.gistDescription
         if isDaily, DailyNote.date(filename: draft.filename) == nil { return }
-        if let gist, !gist.isDailyNote, draft.filename != gist.defaultMarkdownFilename { return }
+        if let gist, !gist.isDailyNote, draft.filename != gist.defaultFilename { return }
         let rowID =
             if let gist, gist.isDailyNote, owns(gist) {
                 "\(gist.id)/\(draft.filename)"
@@ -163,9 +163,9 @@ public final class GistPadModel {
         state.selectedID = rowID(for: file)
     }
 
-    /// The Markdown files a gist shows, with any this iPhone has that GitHub doesn't yet.
+    /// The notes and pages a gist shows, with any this iPhone has that GitHub doesn't yet.
     private static func filenames(of gist: Gist, drafts: [GistFileDraft]) -> [String] {
-        Set(gist.markdownFilenames + drafts.filter { $0.gistID == gist.id }.map(\.filename)).sorted()
+        Set(gist.documentFilenames + drafts.filter { $0.gistID == gist.id }.map(\.filename)).sorted()
     }
 
     /// Keeps a gist's comment count current in the library once its conversation loads.
