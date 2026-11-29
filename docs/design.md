@@ -121,6 +121,8 @@ A daily note leaves out everything that acts on the gist: Pin, Star, Rename Gist
 
 **Images.** Insert → Image opens the system picker, with no notice first. A toolbar `ProgressView` labeled "Uploading Image" shows during upload. Failure is **Couldn’t Add Image** with the reason, then its button and Cancel, or OK alone when nothing would fix it.
 
+**HTML pages.** An HTML file lists in the Library like any other gist, with no badge, and opens in Preview. The page owns its look, with Safari's white fallback when it sets no background and no injected color scheme, leaving bar legibility to the system's glass chrome. Edit shows plain monospaced source with no Markdown styling, formatting bar or Writing Tools. Intelligence, Rename File, image insertion and quote annotations step aside, while the gist's comments, tags, pin, star, archive, delete, Find and Replace, Share and Copy Link keep working.
+
 ## Tags and Settings
 
 The tag editor and filter are one family: searchable sheets at medium and large (large at accessibility sizes) with inline titles. The editor, **Tags**, has a Close that asks **Discard tag changes?** when there are edits, a checkmark Save, and Search and **New Tag** at the bottom. **Edit Tag** (`pencil`) lives in swipe and context menus, and its swipe is icon-only like the gist list's. The tag form is **New Tag** or **Edit Tag**, with Tag name, Color, Use Default Color, a preview and **Delete Tag**, and saves with its checkmark. **Filter by Tags** shows each tag's gist count in secondary before its check, whose space is always reserved, and **Clear Tag Filter**, the same words as the strip's button. Picker rows show a swatch, the name in `label` and the system's tinted checkmark, never a tinted row.
@@ -229,7 +231,7 @@ Three controls work in Control Center, on the Lock Screen and from the Action bu
 
 ## Motion
 
-Native navigation, sheets and list animation do the moving, and pin and unpin move rows with list motion. Scrolling down the list, the editor or the preview minimizes the bar, and scrolling up brings it back. Never delay words or the caret for an animation. No confetti, page flips or entrance replays on refresh. The only haptics are a light tap when a swipe indents a line and a success tap when an edit applies. Reduce Motion shows the settled state.
+Native navigation, sheets and list animation do the moving. Pin, unpin, archive, unarchive, star and delete act at once and move or remove rows with list motion in one step, reverting only if GitHub refuses. Swiped moves let the swipe finish closing first. Scrolling down the list, the editor or the preview minimizes the bar, and scrolling up brings it back. Never delay words or the caret for an animation. No confetti, page flips or entrance replays on refresh. The only haptics are a light tap when a swipe indents a line and a success tap when an edit applies. Reduce Motion shows the settled state.
 
 ## Review
 
