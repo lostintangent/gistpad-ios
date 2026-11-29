@@ -5,12 +5,14 @@ import Testing
 func gistData(
     id: String = "abc123", content: String = "base", description: String = "Note",
     owner: Int64 = 42, revision: String = "revision1",
-    filename: String = "README.md", language: String = "Markdown",
+    filename: String = "README.md", language: String = "Markdown", alongside: [String] = [],
     truncated: Bool = false
 ) throws -> Data {
-    try JSONSerialization.data(withJSONObject: [
+    var files: [String: Any] = [filename: ["filename": filename, "language": language, "content": content]]
+    for other in alongside { files[other] = ["filename": other] }
+    return try JSONSerialization.data(withJSONObject: [
         "id": id, "description": description,
-        "files": [filename: ["filename": filename, "language": language, "content": content]],
+        "files": files,
         "updated_at": "2026-10-23T20:00:00Z", "created_at": "2026-10-20T20:00:00Z",
         "public": false, "owner": ["id": owner, "login": "test-user"],
         "history": [["version": revision]], "truncated": truncated

@@ -17,17 +17,22 @@ import Testing
             if request.url?.query?.contains("page=2") == true {
                 return FixtureServer.Response(data: Data("[]".utf8))
             }
-            let markdown = try gistData()
-            let image = try gistData(id: "def456", filename: "photo.png", language: "")
-            let list = Data("[".utf8) + markdown + Data(",".utf8) + image + Data("]".utf8)
+            let gists = try [
+                gistData(),
+                gistData(id: "def456", filename: "photo.png", language: ""),
+                gistData(id: "page1", filename: "Launch.HTML", language: "HTML"),
+                gistData(id: "page2", filename: "index.htm", language: "HTML"),
+                gistData(id: "app", filename: "index.html", language: "HTML", alongside: ["app.js"]),
+            ]
+            let list = Data("[".utf8) + Data(gists.joined(separator: Data(",".utf8))) + Data("]".utf8)
             return FixtureServer.Response(
                 headers: ["Link": "<https://api.github.com/gists?page=2>; rel=\"next\"", "Cache-Control": "max-age=60"],
                 data: list)
         }.session
         let client = GitHubClient(session: session) { "fake" }
-        #expect(try await client.listGists().count == 2)
-        #expect(try await client.listStarredGists().count == 1)
-        #expect(try await client.listGists().count == 2)
+        #expect(try await client.listGists().count == 4)
+        #expect(try await client.listStarredGists().count == 3)
+        #expect(try await client.listGists().count == 4)
         #expect(count.withLock { $0 } == 6)
     }
 

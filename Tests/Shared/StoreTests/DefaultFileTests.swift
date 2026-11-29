@@ -16,10 +16,13 @@ import Testing
         (["README.md", "2026-10-24.md", "10-23-2026.md"], "README.md"),
         (["README.md", "٢٠٢٦-١٠-٢٤.md"], "README.md"),
         (["README.md"], "README.md"),
+        (["Notes.md", "index.html"], "Notes.md"),
+        (["About.html", "Index.HTM"], "Index.HTM"),
+        (["b.html", "a.HTM"], "a.HTM"),
     ])
     func matchesWebDateThenReadmeThenFallback(filenames: [String], expected: String) throws {
         let gist = try makeGist(filenames)
-        #expect(gist.defaultMarkdownFilename == expected)
+        #expect(gist.defaultFilename == expected)
     }
 
     private func makeGist(_ filenames: [String]) throws -> Gist {
@@ -27,7 +30,7 @@ import Testing
             "id": "test", "description": "Note", "public": false,
             "updated_at": "2026-10-24T00:00:00Z", "created_at": "2026-10-23T00:00:00Z",
             "files": Dictionary(uniqueKeysWithValues: filenames.map {
-                ($0, ["filename": $0, "language": "Markdown", "content": $0])
+                ($0, ["filename": $0, "content": $0])
             }),
         ]
         return try decodeGist(JSONSerialization.data(withJSONObject: json))

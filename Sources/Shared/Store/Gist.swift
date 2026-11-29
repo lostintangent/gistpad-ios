@@ -44,6 +44,16 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     public var isArchived: Bool { description?.contains(/\s*\[Archived\]$/) ?? false }
     var displayDescription: String { description?.replacing(/\s*\[Archived\]$/, with: "") ?? "" }
     public var markdownFilenames: [String] { files.keys.filter { $0.hasSuffix(".md") }.sorted() }
+    /// The files GistPad opens: Markdown, and the HTML pages agents write.
+    public var documentFilenames: [String] {
+        files.keys.filter { $0.hasSuffix(".md") || Gist.File.isHTML($0) }.sorted()
+    }
+    /// The file the web opens: the Markdown default, else `index.html` or `index.htm`, else any page.
+    public var defaultFilename: String? {
+        defaultMarkdownFilename
+            ?? documentFilenames.first { $0.wholeMatch(of: /index\.html?/.ignoresCase()) != nil }
+            ?? documentFilenames.first
+    }
     public var defaultMarkdownFilename: String? {
         let named = markdownFilenames.filter { $0.lowercased() != "readme.md" }
         for format in FilenameDateFormat.allCases {
@@ -74,9 +84,9 @@ public struct Gist: Codable, Equatable, Identifiable, Sendable {
     private static let unreserved = CharacterSet(
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
-    func matchesWebMarkdownFilter(allowImages: Bool) -> Bool {
+    func matchesWebDocumentFilter(allowImages: Bool) -> Bool {
         files.values.allSatisfy {
-            $0.language == "Markdown" || $0.filename.hasSuffix(".tldraw")
+            $0.language == "Markdown" || Gist.File.isHTML($0.filename) || $0.filename.hasSuffix(".tldraw")
                 || (allowImages && $0.filename.hasSuffix(".png"))
         }
     }
@@ -155,6 +165,11 @@ extension Gist.File {
     }
 
     public static func displayName(_ filename: String) -> String {
-        filename.hasSuffix(".md") ? String(filename.dropLast(3)) : filename
+        filename.replacing(/\.(?:md|html?)$/.ignoresCase(), with: "")
+    }
+
+    /// Whether `filename` is an HTML page, which the web knows by its name alone.
+    public static func isHTML(_ filename: String) -> Bool {
+        filename.contains(/\.html?$/.ignoresCase())
     }
 }

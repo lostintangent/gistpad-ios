@@ -180,7 +180,7 @@ public actor GitHubClient {
         let gists: [Gist] = try await pages(path: path)
         var ids: Set<String> = []
         return gists.filter {
-            $0.matchesWebMarkdownFilter(allowImages: allowImages) && ids.insert($0.id).inserted
+            $0.matchesWebDocumentFilter(allowImages: allowImages) && ids.insert($0.id).inserted
         }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
