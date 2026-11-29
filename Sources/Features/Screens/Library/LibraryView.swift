@@ -66,6 +66,8 @@ public struct LibraryView: View {
     @Binding private var isPinnedExpanded: Bool
     @State private var collapsedDateGroups: Set<DateGroup> = []
     @State private var pendingDeletion: String?
+    @State private var swipedRows: Set<String> = []
+    @State private var afterSwipe: [String: () -> Void] = [:]
     @State private var showingTags = false
     @State private var tagQuery = ""
     @State private var isSearchPresented = false
@@ -442,22 +444,47 @@ public struct LibraryView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if gist.isOwned {
                 Button(String(localized: "Delete", bundle: .module), systemImage: "trash", role: .destructive) {
+                    swipedRows.remove(gist.id)
                     actions.delete(gist.id)
                 }
                 .labelStyle(.iconOnly)
             }
             if gist.canPinAndArchive {
-                Button(archived: gist.isArchived) { actions.toggleArchive(gist.id) }
-                    .labelStyle(.iconOnly)
+                Button(archived: gist.isArchived) {
+                    performAfterSwipe(gist.id) { actions.toggleArchive(gist.id) }
+                }
+                .labelStyle(.iconOnly)
             }
-        }
+        } onPresentationChanged: { swipePresentationChanged($0, for: gist.id) }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             if gist.canPinAndArchive {
-                Button(pinned: gist.isPinned) { actions.togglePin(gist.id) }
-                    .labelStyle(.iconOnly)
+                Button(pinned: gist.isPinned) {
+                    performAfterSwipe(gist.id) { actions.togglePin(gist.id) }
+                }
+                .labelStyle(.iconOnly)
             }
-        }
+        } onPresentationChanged: { swipePresentationChanged($0, for: gist.id) }
         .deleteDisabled(!gist.isOwned)
+    }
+
+    /// Waits for a row's swipe to finish closing before moving it to another section, so UIKit
+    /// animates the move instead of freezing the cell while the swipe resets. Runs at once when
+    /// triggered without an open swipe, such as from VoiceOver.
+    private func performAfterSwipe(_ rowID: String, _ action: @escaping () -> Void) {
+        if swipedRows.contains(rowID) {
+            afterSwipe[rowID] = action
+        } else {
+            action()
+        }
+    }
+
+    private func swipePresentationChanged(_ isPresented: Bool, for rowID: String) {
+        if isPresented {
+            swipedRows.insert(rowID)
+        } else {
+            swipedRows.remove(rowID)
+            afterSwipe.removeValue(forKey: rowID)?()
+        }
     }
 
     @ViewBuilder
