@@ -33,7 +33,7 @@ public final class GistFileEditor {
         self.file = file
         self.model = model
         editor = MarkdownEditor(
-            text: file.text,
+            text: file.text, isPlainText: file.isHTML,
             showsFrontMatter: model.account?.preferences.booleanValue(.showFrontmatter) ?? false)
         if file.isNew { mode = .edit }
         updateEditable()

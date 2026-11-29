@@ -64,7 +64,10 @@ extension GistActions {
                             undoManager: undoManager)
                     }
                     actions.addFile = { rename(.addFile) }
-                    actions.renameFile = { rename(.filename) }
+                    // A file's new name must end in .md, so a page keeps its own.
+                    if !fileEditor.file.isHTML {
+                        actions.renameFile = { rename(.filename) }
+                    }
                 }
             }
         }
@@ -87,7 +90,10 @@ extension GistActions {
         let afterCommentsClose = { (action: @escaping () -> Void) in
             { comments.performAfterClosing(action) }
         }
-        actions.intelligence = afterCommentsClose(intelligence)
+        // Intelligence reads and edits Markdown, so a page doesn't offer it.
+        if !fileEditor.file.isHTML {
+            actions.intelligence = afterCommentsClose(intelligence)
+        }
         actions.tags = actions.tags.map(afterCommentsClose)
         actions.rename = actions.rename.map(afterCommentsClose)
         actions.renameFile = actions.renameFile.map(afterCommentsClose)

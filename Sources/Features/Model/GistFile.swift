@@ -21,6 +21,12 @@ public struct GistFile: Equatable, Sendable, Identifiable {
     public var gistID: String? { gist?.id ?? draft?.gistID }
     /// A new gist, a new day or an empty file, which opens for writing.
     public var isNew: Bool { (draft?.base ?? published) == nil || text.isEmpty }
+    /// A page an agent wrote, which edits as plain source and reads as a web page. As on the web,
+    /// its filename alone says so.
+    public var isHTML: Bool {
+        let filename = filename.lowercased()
+        return filename.hasSuffix(".html") || filename.hasSuffix(".htm")
+    }
 
     /// The draft your next keystroke saves: yours, or one starting from GitHub's text.
     public var nextDraft: GistFileDraft {

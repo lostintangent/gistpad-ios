@@ -23,8 +23,9 @@ final class ImageUpload {
         self.model = model
     }
 
+    /// An image goes in as Markdown, so only into a note you can edit.
     func canChooseImage(for fileEditor: GistFileEditor) -> Bool {
-        !isUploading && fileEditor.canEdit && !fileEditor.file.isDeletedOnGitHub
+        !isUploading && fileEditor.canEdit && !fileEditor.file.isDeletedOnGitHub && !fileEditor.file.isHTML
     }
 
     func chooseImage(for fileEditor: GistFileEditor) {

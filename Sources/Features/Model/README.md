@@ -20,7 +20,7 @@ GistPadModel
   activeEditor: GistFileEditor?   the file in the detail column, once nothing is opening
 
 GistFile                          a file as it is on this iPhone
-  gist?  filename  draft?  isNew  nextDraft
+  gist?  filename  draft?  isNew  isHTML  nextDraft
 
 GistFileEditor                    a file you've opened
   file: GistFile  editor: MarkdownEditor  mode  status
@@ -36,7 +36,9 @@ CommentsModel                     a gist's conversation
   your `draft` once you've typed in it, otherwise GitHub's `published` text. A
   new gist or day carries its draft in memory until there's something in it.
   `id` is fixed when the file opens, so a rename or a new gist's first publish
-  keeps its editor. `nextDraft` is the draft your next keystroke saves.
+  keeps its editor. `nextDraft` is the draft your next keystroke saves. `isHTML`
+  marks a page an agent wrote, by its filename as on the web, which edits as
+  plain source.
 - `GistFileEditor` wraps the `MarkdownEditor` with the gist part: saving each
   keystroke, autosave, publishing, preview or edit mode, and `status`. The model
   keeps one per file opened since launch, so returning to a file keeps your

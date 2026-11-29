@@ -263,12 +263,13 @@ struct RootView: View {
         }
     }
 
+    /// The note Siri and Spotlight see on screen. A page isn't a note to them.
     private func onScreenNote(for fileEditor: GistFileEditor) -> GistPadLink? {
         guard scenePhase == .active,
             horizontalSizeClass != .compact || compactColumn == .detail,
             model.state.selectedID != nil, sheet == nil,
             model.account?.id == fileEditor.file.accountID,
-            !fileEditor.file.isDeletedOnGitHub
+            !fileEditor.file.isDeletedOnGitHub, !fileEditor.file.isHTML
         else { return nil }
         if let gist = fileEditor.file.gist {
             return .gist(id: gist.id, filename: fileEditor.file.filename)
