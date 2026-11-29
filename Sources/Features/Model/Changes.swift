@@ -254,7 +254,8 @@ extension GistPadModel {
     /// Shows a change in the Library and the open gist at once, then makes it on GitHub. One that
     /// GitHub refuses is undone, with an alert titled `title` that says what didn't happen.
     public func perform(_ change: PendingChange, titled title: String) {
-        pending.append(change)
+        let entry = (change: change, at: Date.now)
+        pending.append(entry)
         projectLibrary()
         if case .delete(let deletion) = change, let file = presented?.file, deletion.removes(file) {
             presented = nil
@@ -262,7 +263,7 @@ extension GistPadModel {
         }
         Task {
             defer {
-                if let index = pending.firstIndex(of: change) { pending.remove(at: index) }
+                if let index = pending.firstIndex(where: { $0 == entry }) { pending.remove(at: index) }
                 projectLibrary()
             }
             do {
@@ -283,20 +284,23 @@ extension GistPadModel {
 
     /// Whether a delete you made is waiting to remove `file`.
     func isDeleting(_ file: GistFile) -> Bool {
-        pending.contains { change in
-            if case .delete(let deletion) = change { deletion.removes(file) } else { false }
+        pending.contains { entry in
+            if case .delete(let deletion) = entry.change { deletion.removes(file) } else { false }
         }
     }
 
     /// A row with your pending changes, or nil once one removes it.
     func applyingPending(_ row: GistItem) -> GistItem? {
         var row = row
-        for change in pending {
+        for (change, at) in pending {
             switch change {
             case .delete(let deletion):
                 if deletion.removes(row, publishedGistIDs: publishedGistIDs) { return nil }
             case .pin(row.gistID, let pinned): row.isPinned = pinned
-            case .archive(row.gistID, let archived): row.isArchived = archived
+            case .archive(row.gistID, let archived):
+                // GitHub bumps updated_at on every description edit, so the row lands in its final spot once.
+                row.isArchived = archived
+                row.updatedAt = at
             case .star(row.gistID, let starred):
                 // Someone else's gist is only listed while it's starred.
                 if !starred, !row.isOwned { return nil }

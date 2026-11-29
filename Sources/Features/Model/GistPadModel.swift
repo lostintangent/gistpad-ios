@@ -26,7 +26,7 @@ public final class GistPadModel {
     /// Autosave runs only while the app is in the foreground.
     public internal(set) var isForeground = false
     /// The deletes, pins, archives and stars you tapped that GitHub or Supabase hasn't confirmed, in order.
-    var pending: [PendingChange] = []
+    var pending: [(change: PendingChange, at: Date)] = []
 
     /// The gist each new gist or day published into, by draft, so deleting one you confirmed while it
     /// published removes it there too.
@@ -204,7 +204,7 @@ public final class GistPadModel {
             isArchived: gist.isArchived, isDailyNote: gist.isDailyNote,
             commentCount: gist.isDailyNote ? nil : gist.commentCount,
             shareURL: file.isDeletedOnGitHub ? nil : gist.shareURL(filename: file.filename))
-        for change in pending {
+        for (change, _) in pending {
             switch change {
             case .pin(gist.id, let pinned): details.isPinned = pinned
             case .archive(gist.id, let archived): details.isArchived = archived

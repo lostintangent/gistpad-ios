@@ -114,9 +114,11 @@ struct ChangesTests {
         #expect(phone.github.gists.first?.files.keys.sorted() == [today])
     }
 
-    @Test func `A pin or star shows at once, and the last tap wins`() async throws {
+    @Test func `A pin, archive or star shows at once, and the last tap wins`() async throws {
+        let earlier = Date(timeIntervalSince1970: 1_700_000_000)
         let phone = try await Phone {
-            $0.addGist(id: "a", description: "First", files: ["README.md": "One"])
+            $0.addGist(id: "a", description: "First", files: ["README.md": "One"], updatedAt: earlier)
+            $0.addGist(id: "old", description: "Old [Archived]", files: ["README.md": "Old"], updatedAt: earlier)
             $0.addGist(
                 id: "shared", description: "Theirs", files: ["README.md": "Theirs"],
                 owner: FixtureServer.someoneElse, isStarred: true)
@@ -132,10 +134,24 @@ struct ChangesTests {
         phone.model.perform(.star(gistID: "shared", false), titled: "Couldn’t Unstar")
         #expect(phone.row("shared") == nil)
 
+        // Archiving or unarchiving bumps updatedAt at the tap, and reverts if GitHub refuses.
+        let tap = Date.now
+        phone.model.perform(.archive(gistID: "old", false), titled: "Couldn’t Unarchive")
+        #expect(phone.row("old")?.isArchived == false)
+        #expect(try #require(phone.row("old")?.updatedAt) >= tap)
+
+        phone.fixture.fail("PATCH /gists/a")
+        phone.model.perform(.archive(gistID: "a", true), titled: "Couldn’t Archive")
+        #expect(phone.row("a")?.isArchived == true)
+        #expect(try #require(phone.row("a")?.updatedAt) >= tap)
+
         await phone.waitForChanges()
-        #expect(phone.model.failure == nil)
+        #expect(phone.model.failure?.title == "Couldn’t Archive")
         #expect(phone.model.account?.preferences.pinnedGists.contains("a") == false)
         #expect(phone.row("a")?.isPinned == false)
+        #expect(phone.row("a")?.isArchived == false)
+        #expect(phone.row("a")?.updatedAt == earlier)
+        #expect(phone.row("old")?.isArchived == false)
         #expect(phone.row("shared") == nil)
     }
 
