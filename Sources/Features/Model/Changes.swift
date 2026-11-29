@@ -123,9 +123,7 @@ extension GistPadModel {
     /// Renames a file's gist: on GitHub once it has one, else the new gist you're writing.
     public func rename(_ draft: GistFileDraft, to title: String) async throws {
         if let gistID = draft.gistID { return try await rename(gistID: gistID, to: title) }
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ChangeError.invalidTitle
-        }
+        try Self.validateTitle(title)
         try await change { _ in
             let renamed = try await serially {
                 guard try await draftStore.current(draft)?.sent == nil else {
@@ -139,9 +137,7 @@ extension GistPadModel {
     }
 
     func rename(gistID: String, to title: String) async throws {
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ChangeError.invalidTitle
-        }
+        try Self.validateTitle(title)
         try await change { account in
             // The gist's drafts on this iPhone take its new name too.
             try await update(
@@ -449,6 +445,12 @@ extension GistFileEditor {
 }
 
 extension GistPadModel {
+    public static func validateTitle(_ title: String) throws {
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ChangeError.invalidTitle
+        }
+    }
+
     private static func validateFilename(_ filename: String) throws {
         guard !filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             filename.hasSuffix(".md"), !filename.contains("/"), !filename.contains("\0")

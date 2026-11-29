@@ -149,11 +149,9 @@ public final class GistPadModel {
 
     /// The account's preferences, with any pending pin or tag changes applied in order.
     public var preferences: GistPadPreferences? {
-        guard let account else { return nil }
-        let changes = pending.flatMap { entry -> [GistPadPreferences.Change] in
+        account?.preferences.applying(pending.flatMap { entry -> [GistPadPreferences.Change] in
             if case .preferences(let changes) = entry.change { changes } else { [] }
-        }
-        return changes.isEmpty ? account.preferences : account.preferences.applying(changes)
+        })
     }
 
     func projectLibrary() {
