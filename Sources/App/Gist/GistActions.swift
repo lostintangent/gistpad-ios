@@ -46,7 +46,7 @@ extension GistActions {
                     let title = pinned
                         ? String(localized: "Couldn’t Pin “\(name())”")
                         : String(localized: "Couldn’t Unpin “\(name())”")
-                    model.perform(.pin(gistID: gistID, pinned), titled: title)
+                    model.perform(.preferences([.setPinned(gistID: gistID, pinned: pinned)]), titled: title)
                 }
                 actions.toggleStar = {
                     let starred = !fileEditor.details.isStarred
@@ -129,7 +129,16 @@ extension RenameSheet {
             let draft = target.draft
             switch target.kind {
             case .title:
-                try await model.rename(draft, to: value)
+                if let gistID = draft.gistID {
+                    guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                        throw ChangeError.invalidTitle
+                    }
+                    model.perform(
+                        .rename(gistID: gistID, to: value),
+                        titled: String(localized: "Couldn’t Rename “\(target.title)”"))
+                } else {
+                    try await model.rename(draft, to: value)
+                }
             case .filename:
                 try await model.renameFile(draft, to: value)
             case .addFile:

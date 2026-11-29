@@ -44,7 +44,7 @@ extension LibraryActions {
             let title = item.isPinned
                 ? String(localized: "Couldn’t Unpin “\(name(item))”")
                 : String(localized: "Couldn’t Pin “\(name(item))”")
-            model.perform(.pin(gistID: id, !item.isPinned), titled: title)
+            model.perform(.preferences([.setPinned(gistID: id, pinned: !item.isPinned)]), titled: title)
         }
         actions.toggleArchive = { rowID in
             let item = row(rowID)

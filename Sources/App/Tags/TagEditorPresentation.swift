@@ -13,7 +13,7 @@ struct TagTarget: Identifiable {
     init(_ fileEditor: GistFileEditor, gistID: String, model: GistPadModel) {
         accountID = fileEditor.file.accountID
         self.gistID = gistID
-        selected = Set(model.account?.preferences.gistTags[gistID] ?? [])
+        selected = Set(model.preferences?.gistTags[gistID] ?? [])
         canEdit = model.account?.id == accountID && !fileEditor.file.isDeletedOnGitHub
     }
 }
@@ -22,6 +22,8 @@ extension TagEditor {
     init(_ target: TagTarget, model: GistPadModel) {
         self.init(
             gistID: target.gistID, tags: model.state.tags, selectedTagIDs: target.selected,
-            save: target.canEdit ? model.updatePreferences : nil)
+            save: target.canEdit ? { changes in
+                model.perform(.preferences(changes), titled: String(localized: "Couldn’t Save Tags"))
+            } : nil)
     }
 }
