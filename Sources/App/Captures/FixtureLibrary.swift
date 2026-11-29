@@ -30,6 +30,9 @@
                 id: "words", description: "Words worth keeping",
                 files: ["words.md": listMarkers], updatedAt: now - day)
             server.addGist(
+                id: "launch", description: "Spring launch review",
+                files: ["review.html": launchReview], updatedAt: now - 6 * hour)
+            server.addGist(
                 id: "comments", description: "A gist with comments",
                 files: ["comments.md": commentsMarkdown], updatedAt: now - 5 * hour,
                 comments: [
@@ -159,6 +162,79 @@
             """
 
         private static func dailyFile(_ date: Date) -> String { DailyNote.filename(date: date) }
+
+        /// A page as an agent writes one: its own styles, a contents list of fragment links, a link
+        /// out, a form and a script, which the preview mustn't run.
+        private static let launchReview =
+            """
+            <!doctype html>
+            <html lang="en">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Spring launch review</title>
+            <style>
+              :root { color-scheme: light dark; --ink: #1d1d1f; --muted: #6e6e73; --card: #f5f5f7; --accent: #0a7c66; }
+              @media (prefers-color-scheme: dark) {
+                :root { --ink: #f5f5f7; --muted: #a1a1a6; --card: #1c1c1e; --accent: #4cd2b1; }
+              }
+              body { font: 17px/1.5 -apple-system, system-ui, sans-serif; color: var(--ink); max-width: 42rem; margin: 0 auto; padding: 1.5rem; }
+              h1 { font-size: 2rem; line-height: 1.1; margin: 0 0 0.25rem; }
+              .lede { color: var(--muted); margin-top: 0; }
+              a { color: var(--accent); }
+              .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+              .metric { background: var(--card); border-radius: 14px; padding: 0.75rem; }
+              .metric strong { display: block; font-size: 1.5rem; }
+              .metric span { color: var(--muted); font-size: 0.85rem; }
+              table { border-collapse: collapse; width: 100%; }
+              th, td { text-align: left; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--card); }
+              form { display: flex; gap: 0.5rem; }
+              input { flex: 1; font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--muted); border-radius: 10px; }
+              button { font: inherit; padding: 0.5rem 1rem; border: 0; border-radius: 10px; background: var(--accent); color: white; }
+            </style>
+            </head>
+            <body>
+            <h1>Spring launch review</h1>
+            <p class="lede">Where the release stands, a week before it ships. <span id="freshness">A snapshot from Monday morning.</span></p>
+            <nav>
+              <ol>
+                <li><a href="#metrics">Metrics</a></li>
+                <li><a href="#risks">Risks</a></li>
+                <li><a href="#next">Next steps</a></li>
+              </ol>
+            </nav>
+            <section id="metrics">
+              <h2>Metrics</h2>
+              <div class="metrics">
+                <div class="metric"><strong>98.7%</strong><span>Crash-free sessions</span></div>
+                <div class="metric"><strong>412</strong><span>Beta testers</span></div>
+                <div class="metric"><strong>4.8</strong><span>Average rating</span></div>
+              </div>
+            </section>
+            <section id="risks">
+              <h2>Risks</h2>
+              <table>
+                <tr><th>Risk</th><th>Owner</th><th>Status</th></tr>
+                <tr><td>Sync on slow networks</td><td>Maya</td><td>Watching</td></tr>
+                <tr><td>Widgets after midnight</td><td>Leo</td><td>Fixed</td></tr>
+                <tr><td>Launch translations</td><td>Ana</td><td>In review</td></tr>
+              </table>
+            </section>
+            <section id="next">
+              <h2>Next steps</h2>
+              <p>Read the <a href="https://developer.apple.com/app-store/review/guidelines/">App Review Guidelines</a> once more before submitting.</p>
+              <form action="https://example.com/launch-updates" method="post">
+                <input type="email" name="email" placeholder="you@example.com" aria-label="Email">
+                <button type="submit">Get updates</button>
+              </form>
+            </section>
+            <script>
+              document.getElementById("freshness").textContent = "Live from the dashboard.";
+            </script>
+            </body>
+            </html>
+
+            """
 
         private static let commentsMarkdown =
             """
