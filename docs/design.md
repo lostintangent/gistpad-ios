@@ -41,7 +41,7 @@ Use size classes and the container's geometry, never device names. Folding or un
 
 **Sheet buttons.** Every sheet closes with the system X in `.cancellationAction`: `Button(role: .cancel)` when closing throws away an edit, `Button(role: .close)` when there's nothing to lose. A sheet that saves confirms with `Button(role: .confirm)` in `.confirmationAction`, the system's blue checkmark. Neither sets text, a label, a tint or a style, because the role supplies them. While saving, the checkmark becomes a `ProgressView`.
 
-Launch restores the last open file. With none, nothing opens, because today's note only starts when you ask for it. A file opens in the mode you picked last, Split at first. Where Split doesn't fit, it opens in the last of Edit or Preview you picked, Preview at first. A new gist, and today's note opened from Today, start with the caret at the end. Otherwise Edit waits for a tap before it raises the keyboard. A new gist's row appears, selected, with your first keystroke. Leave one untyped and it closes without a trace, like an empty note in Notes.
+Launch restores the last open file. With none, nothing opens, because today's note only starts when you ask for it. A file opens in the mode you picked last, Split at first. Where Split doesn't fit, it opens in the last of Edit or Preview you picked, Preview at first. An HTML page always opens in Preview. A new gist, and today's note opened from Today, start with the caret at the end. Otherwise Edit waits for a tap before it raises the keyboard. A new gist's row appears, selected, with your first keystroke. Leave one untyped and it closes without a trace, like an empty note in Notes.
 
 Opening a file:
 

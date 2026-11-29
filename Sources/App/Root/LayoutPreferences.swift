@@ -72,14 +72,19 @@ final class LayoutPreferences {
         }
     }
 
-    func initialMode(isUnpublished: Bool) -> FileMode {
-        isUnpublished ? .edit : compactMode
+    /// A page opens in Preview to be read, a new note in Edit to be written, and any other file in
+    /// the mode last picked.
+    func initialMode(isUnpublished: Bool, isHTML: Bool = false) -> FileMode {
+        if isHTML { return .preview }
+        return isUnpublished ? .edit : compactMode
     }
 
+    /// Split wherever it fits and was picked, except that a page stays in the Preview it opens in
+    /// until you pick another mode.
     func presentedMode(
-        allowsSplit: Bool, sessionMode: FileMode, isEditing: Bool, canEdit: Bool
+        allowsSplit: Bool, sessionMode: FileMode, isEditing: Bool, canEdit: Bool, isHTML: Bool = false
     ) -> FileMode {
-        guard canEdit else { return .preview }
+        guard canEdit, !(isHTML && sessionMode == .preview) else { return .preview }
         if preferredMode == .split {
             if allowsSplit { return .split }
             if isEditing { return .edit }

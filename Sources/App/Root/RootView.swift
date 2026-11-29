@@ -192,7 +192,7 @@ struct RootView: View {
         guard let active else { return }
         // A new gist or day already asked for the caret, so it stays in Edit.
         if !active.editor.isEditing, !active.editor.isFocusPending {
-            active.mode = layout.initialMode(isUnpublished: active.file.isNew)
+            active.mode = layout.initialMode(isUnpublished: active.file.isNew, isHTML: active.file.isHTML)
         }
         comments.activate(active)
         openRequestedComments()
@@ -282,14 +282,15 @@ struct RootView: View {
     /// brings the bar in with it. Only the content waits for the file.
     private func gistScreen(_ details: GistDetails) -> some View {
         let showsComments = comments.isPresented && active.map { comments.matches($0.file) } == true
+        let isHTML = GistFile.isHTML(details.filename)
         let mode = Binding(
             get: {
                 if showsComments { return comments.fileMode }
                 return layout.presentedMode(
                     allowsSplit: allowsSplit,
                     sessionMode: active?.mode
-                        ?? layout.initialMode(isUnpublished: model.opening?.isPublished == false),
-                    isEditing: active?.editor.isEditing == true, canEdit: details.isOwned)
+                        ?? layout.initialMode(isUnpublished: model.opening?.isPublished == false, isHTML: isHTML),
+                    isEditing: active?.editor.isEditing == true, canEdit: details.isOwned, isHTML: isHTML)
             },
             set: {
                 // The keyboard starts down first, so the page appears at rest instead of inside its animation.
@@ -298,7 +299,9 @@ struct RootView: View {
                     comments.select($0)
                 } else {
                     layout.select($0)
-                    if $0 != .split { active?.mode = $0 }
+                    // A note's own mode is where it goes when Split doesn't fit, so it's never Split.
+                    // A page takes Split as its own, to leave the Preview it opened in.
+                    if $0 != .split || isHTML { active?.mode = $0 }
                 }
             })
         var details = details

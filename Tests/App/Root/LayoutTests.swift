@@ -69,6 +69,26 @@ struct LayoutTests {
         #expect(layout.preferredMode == .split)
     }
 
+    @Test func aPageOpensInPreviewWhereNotesOpenInSplitUntilYouPickAnotherMode() throws {
+        let name = "dev.gistpad.layout.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let layout = LayoutPreferences(defaults: defaults)
+        layout.select(.edit)
+        layout.select(.split)
+        let opened = layout.initialMode(isUnpublished: false, isHTML: true)
+        #expect(opened == .preview)
+        #expect(
+            layout.presentedMode(
+                allowsSplit: true, sessionMode: opened, isEditing: false, canEdit: true, isHTML: true) == .preview)
+        #expect(
+            layout.presentedMode(
+                allowsSplit: true, sessionMode: .split, isEditing: false, canEdit: true, isHTML: true) == .split)
+        #expect(
+            layout.presentedMode(
+                allowsSplit: false, sessionMode: opened, isEditing: false, canEdit: true, isHTML: true) == .preview)
+    }
+
     @Test func resizingTheProductionNoteKeepsOneEditorPreviewAndDurableDraft() async throws {
         let name = "dev.gistpad.layout.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))

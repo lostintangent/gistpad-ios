@@ -21,9 +21,11 @@ public struct GistFile: Equatable, Sendable, Identifiable {
     public var gistID: String? { gist?.id ?? draft?.gistID }
     /// A new gist, a new day or an empty file, which opens for writing.
     public var isNew: Bool { (draft?.base ?? published) == nil || text.isEmpty }
-    /// A page an agent wrote, which edits as plain source and reads as a web page. As on the web,
-    /// its filename alone says so.
-    public var isHTML: Bool {
+    /// A page an agent wrote, which edits as plain source and reads as a web page.
+    public var isHTML: Bool { Self.isHTML(filename) }
+
+    /// As on the web, a filename alone says whether a file is a page.
+    public static func isHTML(_ filename: String) -> Bool {
         let filename = filename.lowercased()
         return filename.hasSuffix(".html") || filename.hasSuffix(".htm")
     }
