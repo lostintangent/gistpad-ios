@@ -39,7 +39,7 @@ The web app sets what GistPad can do and how fast. It doesn't set the look.
 
 Use size classes and the container's geometry, never device names. Folding or unfolding keeps the caret and Undo, and Split comes back when there's room for it.
 
-**Sheet buttons.** Every sheet closes with the system X in `.cancellationAction`: `Button(role: .cancel)` when closing throws away an edit, `Button(role: .close)` when there's nothing to lose. A sheet that saves confirms with `Button(role: .confirm)` in `.confirmationAction`, the system's blue checkmark. Neither sets text, a label, a tint or a style, because the role supplies them. While saving, the checkmark becomes a `ProgressView`.
+**Sheet buttons.** Every sheet closes with the system X in `.cancellationAction`: `Button(role: .cancel)` when closing throws away an edit, `Button(role: .close)` when there's nothing to lose. A sheet that saves confirms with `Button(role: .confirm)` in `.confirmationAction`, the system's blue checkmark. Neither sets text, a label, a tint or a style, because the role supplies them. While a sheet waits to save, the checkmark becomes a `ProgressView`.
 
 Launch restores the last open file. With none, nothing opens, because today's note only starts when you ask for it. A file opens in the mode you picked last, Split at first. Where Split doesn't fit, it opens in the last of Edit or Preview you picked, Preview at first. An HTML page always opens in Preview. A new gist, and today's note opened from Today, start with the caret at the end. Otherwise Edit waits for a tap before it raises the keyboard. A new gist's row appears, selected, with your first keystroke. Leave one untyped and it closes without a trace, like an empty note in Notes.
 
@@ -121,7 +121,7 @@ A daily note leaves out everything that acts on the gist: Pin, Star, Rename Gist
 
 **Images.** Insert → Image opens the system picker, with no notice first. A toolbar `ProgressView` labeled "Uploading Image" shows during upload. Failure is **Couldn’t Add Image** with the reason, then its button and Cancel, or OK alone when nothing would fix it.
 
-**HTML pages.** An HTML file lists in the Library like any other gist, with no badge, and opens in Preview. The page owns its look, with Safari's white fallback when it sets no background and no injected color scheme, leaving bar legibility to the system's glass chrome. Edit shows plain monospaced source with no Markdown styling, formatting bar or Writing Tools. Intelligence, Rename File, image insertion and quote annotations step aside, while the gist's comments, tags, pin, star, archive, delete, Find and Replace, Share and Copy Link keep working.
+**HTML pages.** An HTML file lists in the Library like any other gist, with no badge, and opens in Preview. The page owns its look, with Safari's white fallback when it sets no background and no injected color scheme, leaving bar legibility to the system's glass chrome. Scripts run in isolation, with no modal dialogs or navigation. Edit shows plain monospaced source with no Markdown styling, formatting bar or Writing Tools. Intelligence, Rename File, image insertion and quote annotations step aside, while the gist's comments, tags, pin, star, archive, delete, Find and Replace, Share and Copy Link keep working.
 
 ## Tags and Settings
 
@@ -231,7 +231,7 @@ Three controls work in Control Center, on the Lock Screen and from the Action bu
 
 ## Motion
 
-Native navigation, sheets and list animation do the moving. Pin, unpin, archive, unarchive, star and delete act at once and move or remove rows with list motion in one step, reverting only if GitHub refuses. Swiped moves let the swipe finish closing first. Scrolling down the list, the editor or the preview minimizes the bar, and scrolling up brings it back. Never delay words or the caret for an animation. No confetti, page flips or entrance replays on refresh. The only haptics are a light tap when a swipe indents a line and a success tap when an edit applies. Reduce Motion shows the settled state.
+Native navigation, sheets and list animation do the moving. Pin, unpin, archive, unarchive, star, delete, renaming a gist and saving its tags act at once, closing any sheet and updating rows or titles in one step, reverting only if GitHub or Supabase refuses. Swiped moves let the swipe finish closing first. Scrolling down the list, the editor or the preview minimizes the bar, and scrolling up brings it back. Never delay words or the caret for an animation. No confetti, page flips or entrance replays on refresh. The only haptics are a light tap when a swipe indents a line and a success tap when an edit applies. Reduce Motion shows the settled state.
 
 ## Review
 
