@@ -82,13 +82,13 @@
         }
 
         func updateUIView(_ host: TextViewHost, context: Context) {
-            let accessory = context.coordinator
+            let accessory = editor.isPlainText ? nil : context.coordinator
             host.configure { view in
                 view.isHidden = !isPaneVisible
                 view.isAccessibilityElement = isPaneVisible
                 view.accessibilityElementsHidden = !isPaneVisible
                 view.accessibilityLabel = title
-                accessory.update(canFormat: canFormat, link: link, image: image, intelligence: intelligence)
+                accessory?.update(canFormat: canFormat, link: link, image: image, intelligence: intelligence)
                 if view.inputAccessoryView !== accessory {
                     view.inputAccessoryView = accessory
                     if view.isFirstResponder { view.reloadInputViews() }

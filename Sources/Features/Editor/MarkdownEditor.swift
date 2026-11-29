@@ -11,6 +11,9 @@
     @Observable
     public final class MarkdownEditor: NSObject, Identifiable {
         public let id = UUID()
+        /// Source such as HTML, which the editor keeps exactly as typed: monospaced, with no Markdown
+        /// styling, smart typing, formatting, hidden front matter, spelling or Writing Tools.
+        public let isPlainText: Bool
         public private(set) var document: MarkdownDocument
         public private(set) var generation: UInt64 = 0
         private(set) var isComposing = false
@@ -38,7 +41,8 @@
         @ObservationIgnored public private(set) var isFocusPending = false
         @ObservationIgnored lazy var commentAnnotator = CommentAnnotator(editor: self)
 
-        public init(text: String, showsFrontMatter: Bool = false) {
+        public init(text: String, isPlainText: Bool = false, showsFrontMatter: Bool = false) {
+            self.isPlainText = isPlainText
             document = MarkdownDocument(text)
             self.showsFrontMatter = showsFrontMatter
             super.init()
@@ -58,7 +62,15 @@
             textView.accessibilityIdentifier = "source-editor"
             textView.smartQuotesType = .no
             textView.smartDashesType = .no
-            textView.writingToolsBehavior = .complete
+            if isPlainText {
+                textView.autocorrectionType = .no
+                textView.autocapitalizationType = .none
+                textView.smartInsertDeleteType = .no
+                textView.spellCheckingType = .no
+                // With no keyboard bar to hide it, dragging the source down puts the keyboard away.
+                textView.keyboardDismissMode = .interactive
+            }
+            textView.writingToolsBehavior = isPlainText ? .none : .complete
             textView.allowedWritingToolsResultOptions = .plainText
             textView.textLayoutManager?.textContentManager?.delegate = self
             textView.registerForTraitChanges([
@@ -156,9 +168,10 @@
             set { textView.isEditable = newValue }
         }
 
+        /// Plain text never checks spelling, as gistpad.dev's HTML editor doesn't.
         public var isSpellCheckingEnabled: Bool {
             get { textView.spellCheckingType != .no }
-            set { textView.spellCheckingType = newValue ? .yes : .no }
+            set { textView.spellCheckingType = newValue && !isPlainText ? .yes : .no }
         }
 
         /// Brings the keyboard back where the caret is, as after a sheet closes or a lock lifts.
@@ -217,7 +230,7 @@
         }
 
         func indentSwipedLine(at point: CGPoint, outdent: Bool) -> Bool {
-            guard canFormat, textView.findInteraction?.isFindNavigatorVisible != true,
+            guard !isPlainText, canFormat, textView.findInteraction?.isFindNavigatorVisible != true,
                 let position = textView.closestPosition(to: point)
             else { return false }
             let offset = textView.offset(from: textView.beginningOfDocument, to: position)
@@ -257,9 +270,9 @@
             }
             isHighlighting = true
             defer { isHighlighting = false }
-            let style = MarkdownStyle(traits: textView.traitCollection)
+            let style = MarkdownStyle(traits: textView.traitCollection, isPlainText: isPlainText)
             textView.updateAttributes(in: range) { storage in
-                style.apply(document.spans(in: range), to: storage, in: range)
+                style.apply(isPlainText ? [] : document.spans(in: range), to: storage, in: range)
                 commentAnnotator.annotate(storage)
             }
             textView.typingAttributes = style.typingAttributes
@@ -318,7 +331,7 @@
         }
 
         private func updateHiddenFrontMatter() {
-            let start = showsFrontMatter ? 0 : document.contentStart
+            let start = showsFrontMatter || isPlainText ? 0 : document.contentStart
             textView.accessibilityValue = start > 0 ? document.body : nil
             guard start != contentStart else { return }
             contentStart = start
@@ -369,7 +382,7 @@
             let ranges = ranges.map(\.rangeValue)
             guard ranges.allSatisfy({ $0.location >= contentStart }) else { return false }
             // Smart typing reads one selection. UIKit replaces discontiguous ones itself.
-            guard ranges.count == 1, canFormat,
+            guard !isPlainText, ranges.count == 1, canFormat,
                 textView.findInteraction?.isFindNavigatorVisible != true
             else { return true }
             if adoptText() { highlightEdits() }
@@ -445,6 +458,7 @@
     @Observable
     public final class MarkdownEditor: Identifiable {
         public let id = UUID()
+        public let isPlainText: Bool
         public private(set) var document: MarkdownDocument
         public private(set) var generation: UInt64 = 0
         public var isEditable = true
@@ -453,7 +467,8 @@
         public var isSettled: Bool { true }
         @ObservationIgnored public var onEdit: ((String, UInt64) -> Void)?
 
-        public init(text: String, showsFrontMatter: Bool = false) {
+        public init(text: String, isPlainText: Bool = false, showsFrontMatter: Bool = false) {
+            self.isPlainText = isPlainText
             document = MarkdownDocument(text)
         }
 

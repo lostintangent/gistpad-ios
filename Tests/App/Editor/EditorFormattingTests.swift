@@ -107,6 +107,26 @@ struct EditorFormattingTests {
         #expect(editor.textView.text == transient)
     }
 
+    @Test func plainTextTypesNativelyInMonospaceWithItsFrontMatterAndNoBar() throws {
+        let source = "---\nlayout: page\n---\n# <b>Title</b>\n- item"
+        let editor = MarkdownEditor(text: source, isPlainText: true)
+        let window = try hostEditor(editor)
+        defer { window.close() }
+        let view = editor.textView
+        #expect(view.inputAccessoryView == nil)
+        #expect(editor.contentStart == 0)
+        for typed in ["\n", "("] {
+            let caret = NSRange(location: source.utf16.count, length: 0)
+            #expect(editor.textView(view, shouldChangeTextInRanges: [NSValue(range: caret)], replacementText: typed))
+        }
+        view.textStorage.enumerateAttributes(in: editor.document.range) { attributes, _, _ in
+            #expect((attributes[.font] as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true)
+            #expect(attributes[.foregroundColor] as? UIColor == .label)
+        }
+        editor.isSpellCheckingEnabled = true
+        #expect(!editor.isSpellCheckingEnabled)
+    }
+
     @Test func aBracketPairUndoesInOneStepAndSteppingOverAddsNone() throws {
         let editor = MarkdownEditor(text: "Vagabond ")
         let window = try host(editor)

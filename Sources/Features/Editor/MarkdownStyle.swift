@@ -3,16 +3,18 @@
     import UIKit
 
     /// How Markdown source looks: native fonts for the view's traits, in gistpad.dev's GitHub palette.
+    /// Plain text is all code.
     struct MarkdownStyle {
         private let body: UIFont
         private let heading: UIFont
         private let code: UIFont
 
-        init(traits: UITraitCollection) {
-            body = .preferredFont(forTextStyle: .body, compatibleWith: traits)
-            heading = .systemFont(ofSize: body.pointSize, weight: .bold)
+        init(traits: UITraitCollection, isPlainText: Bool = false) {
+            let prose = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits)
+            heading = .systemFont(ofSize: prose.pointSize, weight: .bold)
             code = .monospacedSystemFont(
-                ofSize: body.pointSize, weight: traits.legibilityWeight == .bold ? .semibold : .regular)
+                ofSize: prose.pointSize, weight: traits.legibilityWeight == .bold ? .semibold : .regular)
+            body = isPlainText ? code : prose
         }
 
         /// Plain text, which is also what typing continues with.
