@@ -9,7 +9,7 @@
         private let heading: UIFont
         private let code: UIFont
 
-        init(traits: UITraitCollection, isPlainText: Bool = false) {
+        init(traits: UITraitCollection, isPlainText: Bool) {
             let prose = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits)
             heading = .systemFont(ofSize: prose.pointSize, weight: .bold)
             code = .monospacedSystemFont(

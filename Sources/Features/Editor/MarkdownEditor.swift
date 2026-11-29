@@ -160,7 +160,7 @@
             !isComposing && !isWritingToolsActive && textView.markedTextRange == nil
         }
 
-        public var canFormat: Bool { textView.isEditable && isSettled }
+        public var canFormat: Bool { !isPlainText && isEditable && isSettled }
 
         /// Locking the editor puts the keyboard away, so a change landing in the note can't race typing.
         public var isEditable: Bool {
@@ -176,7 +176,7 @@
 
         /// Brings the keyboard back where the caret is, as after a sheet closes or a lock lifts.
         public func focus() {
-            guard canFormat, !textView.isHidden, textView.window != nil else { return }
+            guard isEditable, isSettled, !textView.isHidden, textView.window != nil else { return }
             textView.becomeFirstResponder()
         }
 
@@ -210,7 +210,7 @@
 
         /// Puts the caret at the end, ready to write, as a new gist or today's note opens.
         public func requestFocusAtEnd() {
-            guard canFormat else { return inputError = .unsettled }
+            guard isEditable, isSettled else { return inputError = .unsettled }
             textView.selectedRange = NSRange(location: document.text.utf16.count, length: 0)
             isFocusPending = true
             completeFocusRequestIfAttached()
@@ -230,7 +230,7 @@
         }
 
         func indentSwipedLine(at point: CGPoint, outdent: Bool) -> Bool {
-            guard !isPlainText, canFormat, textView.findInteraction?.isFindNavigatorVisible != true,
+            guard canFormat, textView.findInteraction?.isFindNavigatorVisible != true,
                 let position = textView.closestPosition(to: point)
             else { return false }
             let offset = textView.offset(from: textView.beginningOfDocument, to: position)
@@ -382,7 +382,7 @@
             let ranges = ranges.map(\.rangeValue)
             guard ranges.allSatisfy({ $0.location >= contentStart }) else { return false }
             // Smart typing reads one selection. UIKit replaces discontiguous ones itself.
-            guard !isPlainText, ranges.count == 1, canFormat,
+            guard ranges.count == 1, canFormat,
                 textView.findInteraction?.isFindNavigatorVisible != true
             else { return true }
             if adoptText() { highlightEdits() }

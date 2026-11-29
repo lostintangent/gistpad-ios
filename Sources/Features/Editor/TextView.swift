@@ -322,7 +322,7 @@
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
             switch action {
             case #selector(increaseIndent), #selector(decreaseIndent):
-                return editor?.canFormat == true && editor?.isPlainText == false
+                return editor?.canFormat == true
             case #selector(find(_:)), #selector(findAndReplace(_:)):
                 return editor?.isSettled == true && super.canPerformAction(action, withSender: sender)
             default:
