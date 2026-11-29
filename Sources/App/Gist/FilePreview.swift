@@ -15,11 +15,15 @@ struct FilePreview: View {
     var openWikilink: (@MainActor (String) -> Void)?
 
     var body: some View {
-        // A refused toggle, while typing or after the file changed, needs no message: the checkbox is
-        // controlled, so it springs back and the preview keeps showing the file.
-        MarkdownPreviewView(
-            document: editor.document, comments: comments, scrollPosition: scrollPosition,
-            openThreads: openThreads, addComment: addComment, matched: matched,
-            edit: allowsMutations ? { @MainActor in try? editor.apply($0) } : nil, openWikilink: openWikilink)
+        if editor.isPlainText {
+            HTMLPreviewView(html: editor.document.text)
+        } else {
+            // A refused toggle, while typing or after the file changed, needs no message: the checkbox
+            // is controlled, so it springs back and the preview keeps showing the file.
+            MarkdownPreviewView(
+                document: editor.document, comments: comments, scrollPosition: scrollPosition,
+                openThreads: openThreads, addComment: addComment, matched: matched,
+                edit: allowsMutations ? { @MainActor in try? editor.apply($0) } : nil, openWikilink: openWikilink)
+        }
     }
 }

@@ -41,7 +41,7 @@ Every module uses one word for each of these, and the UI's words follow design.m
 | Library | Your gists, as the list shows them | `LibraryState` |
 | Tag | A named, colored label on a gist | `Tag` |
 | Comment | A GitHub gist comment, optionally quoting a passage | `GistComment` |
-| Editor and Preview | The two ways to show an open file | `MarkdownEditor`, `MarkdownPreviewView` |
+| Editor and Preview | The two ways to show an open file | `MarkdownEditor`, `MarkdownPreviewView`, `HTMLPreviewView` |
 | Document | A note's Markdown, read once: its front matter, body, blocks and spans | `MarkdownDocument` |
 | Edit | A change made from one document, applied as one Undo step | `MarkdownEdit` |
 | Proposal | What Edit returns for a note: changes, each quoting its passage | `Proposal` |
