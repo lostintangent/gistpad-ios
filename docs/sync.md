@@ -77,8 +77,8 @@
 - Deleting the file you have open leaves nothing open.
 
 ### Everything else
-- Title, star, archive, comments, adding or renaming a file, tags, pins and settings apply right away. They need a connection and are never drafted.
 - Delete, renaming a published gist, pin, archive, star and tags show the moment you tap, as a pending change. They go out one at a time, in the order you made them, and one that's refused is undone.
+- Comments, adding or renaming a file and settings apply once GitHub or Supabase has them. They need a connection and are never drafted.
 - A new file starts blank. A renamed file keeps its draft.
 - Someone else's gist is read-only, and refreshes like your own.
 
